@@ -82,6 +82,7 @@ body.dragging .stage { box-shadow: 0 0 0 4px var(--accent); }
 .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .notes li { padding-left: 16px; position: relative; }
 .notes li::before { content: "◆"; position: absolute; left: 0; color: #c8d0ff; font-size: 10px; top: 3px; }
+.rows-why { margin: 0 0 8px; } .rows-why.warn { color: #ffe9a8; }
 .notes li.ok::before { color: var(--ok); } .notes li.warn { color: #ffe9a8; } .notes li.warn::before { color: var(--warn); }
 .notes:empty::before { content: "All rows present. Ready."; color: var(--ok); }
 .fine { font-size: 11.5px; color: var(--muted); margin: 10px 0 0; }
@@ -93,6 +94,9 @@ body.dragging .stage { box-shadow: 0 0 0 4px var(--accent); }
   .commands { flex-direction: row; flex-wrap: wrap; }
   .commands hr { display: none; }
   .hud { top: auto; bottom: 34px; right: 8px; left: 8px; justify-content: space-between; }
-  .walkers { bottom: 26%; gap: 10px; padding: 0 8px; }
-  .walker canvas { max-width: 20vw; height: auto !important; }
+  .walkers { bottom: 26%; gap: 6px; padding: 0 6px; justify-content: space-evenly; }
+  .walker { flex: 1 1 0; min-width: 0; }
+  .walker canvas { max-width: 100%; height: auto !important; }
+  .walker figcaption { font-size: 12px; padding: 4px 6px; flex-direction: column; gap: 2px; }
+  .walker .tag { font-size: 10px; }
 }

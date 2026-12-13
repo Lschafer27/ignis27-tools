@@ -36,7 +36,7 @@ function load(img, name, preset) {
   Object.assign(st.g, { fw: g.fw, fh: g.fh, ox: 0, oy: 0, gx: 0, gy: 0 });
   $("[data-why]").textContent = g.why;
   regrid(true);
-  st.assign = preset?.assign ? { ...preset.assign } : rowsGuess();
+  if (preset?.assign) { st.assign = { ...preset.assign }; setRowsState("set"); } else st.assign = rowsGuess();
   $("[data-name]").value = st.name;
   $("[data-empty]").hidden = true; $("[data-work]").hidden = false;
   $$("[data-need]").forEach((e) => (e.hidden = false));
@@ -47,9 +47,20 @@ function load(img, name, preset) {
 function rowsGuess() {
   const g = guessRows(st.img, gr), why = $("[data-why]");
   why.textContent = why.textContent.replace(/\. (Rows|Check).*$/, "");
-  if (g) { why.textContent += `. Rows: ${g.why}; check left and right in the preview.`; return g.assign; }
+  if (g) { why.textContent += `. Rows: ${g.why}; check left and right in the preview.`; setRowsState("guessed", g.why); return g.assign; }
   why.textContent += ". Check which way each row faces below.";
+  setRowsState("unsure");
   return defaultAssign();
+}
+/** How sure the row directions are: "guessed" (a mirror pair), "unsure" (the layout's usual order) or "set" (by you). */
+function setRowsState(state, why = "") {
+  st.rowsState = state;
+  const p = $("[data-rows-why]");
+  p.className = "hint rows-why" + (state === "unsure" ? " warn" : "");
+  p.textContent = state === "guessed" ? `Guessed: ${why}. Check left and right on the field above; change any row that's wrong.`
+    : state === "unsure" ? "The tool couldn't tell which way these rows face, so they follow the usual order for the layout. Watch the field above and set each row."
+    : "";
+  p.hidden = state === "set";
 }
 function defaultAssign() {
   // the chosen layout's order, as far as the sheet has rows
@@ -108,7 +119,7 @@ function rows() {
     sel.addEventListener("change", () => {
       for (const d of DIRS) if (st.assign[d] === r) delete st.assign[d];
       if (sel.value) st.assign[sel.value] = r;
-      rows(); update();
+      setRowsState("set"); rows(); update();
     });
     const lab = document.createElement("span"); lab.className = "small muted"; lab.textContent = `Row ${r + 1}`;
     li.append(cv, lab, sel); ol.append(li);
@@ -148,6 +159,8 @@ function update() {
   // notes: what was mirrored, and mirrored rows with one-sided details
   const ul = $("[data-notes]"); ul.textContent = "";
   const add = (t, cls) => { const li = document.createElement("li"); li.textContent = t; if (cls) li.className = cls; ul.append(li); };
+  if (st.rowsState === "unsure") add("Rows not checked yet: the tool couldn't tell which way they face. Set each row under Rows before saving.", "warn");
+  else if (st.rowsState === "guessed") add("Rows were guessed from the side views. Check left and right on the field, then you're set.");
   const front = st.assign.down != null || st.assign.up != null, a = oneSided(st.img, gr, st.assign);
   for (const p of plan) {
     if (!p.mirrored) continue;
@@ -157,7 +170,7 @@ function update() {
         ? ` Check it: the front / back view is ${Math.round(a * 100)}% one-sided (a strap, weapon hand, eye patch, side parting...), so the mirrored row shows that detail on the wrong side. Fix those pixels by hand, or draw this row.`
         : " The front and back views are symmetric, so the mirror should match them."), front && a <= ASYM_WARN ? "ok" : "warn");
   }
-  for (const n of notes) if (/no \w+ row/.test(n)) add(n.replace("no ", "No ").replace(": left empty", " row: its frames are left empty."), "warn");
+  for (const n of notes) if (/no \w+ row/.test(n)) add(n.replace("no ", "No ").replace(": left empty", ": its frames are left empty."), "warn");
   const used = new Set(plan.map((p) => p.src));
   for (let r = 0; r < gr.rows; r++) if (!used.has(r)) add(`Row ${r + 1} is not used in the output.`);
 }

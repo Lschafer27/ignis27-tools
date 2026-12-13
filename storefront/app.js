@@ -48,7 +48,10 @@ async function loadPack(items, note) {
 }
 function start(list, note, skipped = 0) {
   recs = list; pins.clear();
-  groups = groupPaths(recs.map((r) => r.path)).map((g, i) => ({ ...g, include: true, cover: i < 4, fw: 0, fh: 0 }));
+  groups = groupPaths(recs.map((r) => r.path)).map((g) => ({ ...g, include: true, cover: false, fw: 0, fh: 0 }));
+  // the cover's rows: groups with a few sprites first (a row of one or two looks empty), up to 4, in shelf order
+  const full = groups.filter((g) => g.items.length >= 3);
+  (full.length ? full : groups).slice(0, 4).forEach((g) => (g.cover = true));
   const named = packTitle(recs.map((r) => r.path), "");
   $("[data-title]").value = named || "My Asset Pack";
   if (!named && note !== "Demo pack") setTimeout(() => { const t = $("[data-title]"); t.focus(); t.select(); }, 0);

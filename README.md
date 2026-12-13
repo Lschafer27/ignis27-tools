@@ -97,10 +97,12 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
    "Characters"). Groups can be renamed, left out, or chosen for the cover (up to four rows).
 2. **First frames**: an image counts as an animation sheet only on clear evidence: evenly spaced empty gutters (three or
    more frames, or gutters both ways), rows found inside the first column when rows touch elsewhere, or a strip of
-   square frames that each stay clear of their sides. Otherwise it is shown whole. Each image is trimmed to its solid pixels.
+   square frames that each stay clear of their sides, or a packed sheet whose cut lines never cross a sprite and whose
+   first frames share a silhouette. Otherwise it is shown whole. Each image is trimmed to its solid pixels.
    A frame size can be set per group when the guess misses.
 3. **Layout**: pixel art is enlarged by whole numbers only (crisp pixels); big pictures are scaled down smoothly. The
-   cover spreads each row's sprites evenly through the group at the biggest scale that still fits five across. Preview
+   cover spreads each row's sprites evenly through the group at the biggest scale that still fits five across, in
+   more than one line when the row is tall (square and wide covers). Groups of one or two pictures start off the cover. Preview
    sheets use one cell size per group; the contact sheet splits into pages.
 4. **Words**: the subtitle comes from the counts and the pixel grid most frames share ("Game Asset Pack | 515 sprites |
    16 px grid"). The listing gives counts, image sizes and animated sheets per group, and the file list for packs up to 400 files.

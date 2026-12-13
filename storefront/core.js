@@ -131,7 +131,33 @@ export function detectFrames(img) {
       if (clear) { fw = s; fh = s; }
     }
   }
+  // a packed sheet whose rows hold different counts (so no even gutters): cut lines that never cross a sprite, both
+  // ways, and only when neighbouring frames share a silhouette, so a grid of different icons stays one picture
+  if (fw === img.width && fh === img.height) {
+    const cw = cuts(cols), ch = cuts(rows);
+    if (cw >= 16 && ch >= 16 && img.width / cw * (img.height / ch) >= 4 && sameShape(img, cw, ch)) { fw = cw; fh = ch; }
+  }
   return { fw, fh, frames: (img.width / fw) * (img.height / fh) };
+}
+
+/** Do the first frames of the sheet look like one sprite moving? Silhouettes overlap (aligned on their feet) by half. */
+function sameShape(img, fw, fh) {
+  const boxes = [];
+  for (let y = 0; y + fh <= img.height && boxes.length < 3; y += fh)
+    for (let x = 0; x + fw <= img.width && boxes.length < 3; x += fw) { const b = contentBox(img, { x, y, w: fw, h: fh }); if (b) boxes.push(b); }
+  if (boxes.length < 2) return false;
+  const solid = (b, dx, dy) => dx >= 0 && dy >= 0 && dx < b.w && dy < b.h && img.data[((b.y + dy) * img.width + b.x + dx) * 4 + 3] >= 128;
+  for (let k = 1; k < boxes.length; k++) {
+    const A = boxes[0], B = boxes[k], W = Math.max(A.w, B.w), H = Math.max(A.h, B.h);
+    let inter = 0, union = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      // centred across, bottoms lined up
+      const a = solid(A, x - ((W - A.w) >> 1), y - (H - A.h)), b = solid(B, x - ((W - B.w) >> 1), y - (H - B.h));
+      if (a && b) inter++; if (a || b) union++;
+    }
+    if (!union || inter / union < 0.5) return false;
+  }
+  return true;
 }
 
 /**
@@ -213,13 +239,17 @@ export function coverLayout(rows, { w = COVER.w, h = COVER.h, band = 120, pad = 
     const across = (kk) => Math.floor((w - pad * 2 + gap) / (big * kk + gap));
     while (k > 1 && across(k) < want) k = Number.isInteger(k) ? k - 1 : k * 0.9;
     if (across(k) < want) k = Math.min(k, (w - pad * 2 - gap * (want - 1)) / want / big);
-    const n = Math.min(items.length, Math.max(1, across(k)));
-    const pick = spread(items.map((s, i) => ({ ...s, i })), n);
-    const slot = (w - pad * 2) / n, y0 = pad + ri * (rowH + gap);
+    // a tall row (a square or wide cover with few groups) takes more than one line of sprites
+    let perLine = Math.min(items.length, Math.max(1, across(k)));
+    const lines = Math.max(1, Math.min(Math.floor((rowH + gap) / (big * k + gap)), Math.ceil(items.length / perLine)));
+    const pick = spread(items.map((s, i) => ({ ...s, i })), Math.min(items.length, perLine * lines));
+    perLine = Math.ceil(pick.length / lines);   // share them out evenly: 3 + 3, not 5 + 1
+    const lineH = (rowH - gap * (lines - 1)) / lines, y0 = pad + ri * (rowH + gap);
     pick.forEach((s, j) => {
-      const sc = fitScale(s.w, s.h, Math.min(slot - gap, big * k), Math.min(rowH, big * k), 8);
-      const ww = Math.round(s.w * sc), hh = Math.round(s.h * sc);
-      places.push({ row: ri, i: s.i, x: Math.round(pad + j * slot + (slot - ww) / 2), y: Math.round(y0 + (rowH - hh) / 2), w: ww, h: hh, scale: sc });
+      const line = Math.floor(j / perLine), inLine = Math.min(perLine, pick.length - line * perLine), slot = (w - pad * 2) / inLine;
+      const sc = fitScale(s.w, s.h, Math.min(slot - gap, big * k), Math.min(lineH, big * k), 8);
+      const ww = Math.round(s.w * sc), hh = Math.round(s.h * sc), ly = y0 + line * (lineH + gap);
+      places.push({ row: ri, i: s.i, x: Math.round(pad + (j % perLine) * slot + (slot - ww) / 2), y: Math.round(ly + (lineH - hh) / 2), w: ww, h: hh, scale: sc });
     });
   });
   return { places, band: { x: 0, y: h - band, w, h: band } };

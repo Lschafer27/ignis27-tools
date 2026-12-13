@@ -132,3 +132,32 @@ test("cover sizes and the animated preview layout", () => {
   assert.ok(L.places.every((p) => p.k === L.places[0].k && Number.isInteger(p.k) && p.x >= 0 && p.x + p.w <= 630));
   assert.ok(L.height <= 630);
 });
+
+test("a packed sheet with uneven rows is split when its frames share a shape; different shapes stay whole", () => {
+  // 4 x 3 cells of 48: rows hold 4, 1 and 3 frames; the last row lies down, wider than the gutters elsewhere
+  const sheet = (odd) => {
+    const img = blank(192, 144);
+    for (const [r, n] of [[0, 4], [1, 1], [2, 3]]) for (let c = 0; c < n; c++) {
+      if (odd && r === 0 && c === 1) { dot(img, 54, 30, 36, 8); continue; }    // a flat bar
+      if (odd && r === 0 && c === 2) { dot(img, 116, 4, 8, 40); continue; }    // a tall pole
+      if (r < 2) { dot(img, c * 48 + 14 + (c % 2), r * 48 + 10, 20, 30); dot(img, c * 48 + 10, r * 48 + 14, 4, 6); }
+      else { dot(img, c * 48 + 14, r * 48 + 12, 20, 28); dot(img, c * 48 + 2, r * 48 + 34, 44, 6); }
+    }
+    return img;
+  };
+  const f = detectFrames(sheet(false));
+  assert.deepEqual([f.fw, f.fh], [48, 48]);
+  assert.equal(showBox(sheet(false), f.fw, f.fh).cellW, 48);
+  assert.equal(detectFrames(sheet(true)).frames, 1);
+});
+
+test("a tall cover row takes several even lines of sprites, inside the cover, not overlapping", () => {
+  const rows = [Array.from({ length: 6 }, () => ({ w: 64, h: 48 })), Array.from({ length: 40 }, () => ({ w: 64, h: 64 }))];
+  const C = coverLayout(rows, { w: 1080, h: 1080, band: 160 });
+  for (const p of C.places) assert.ok(inside(p, { x: 0, y: 0, w: 1080, h: 1080 - 160 }), JSON.stringify(p));
+  for (let a = 0; a < C.places.length; a++) for (let b = a + 1; b < C.places.length; b++) assert.ok(!overlap(C.places[a], C.places[b]));
+  const lines = (r) => [...new Set(C.places.filter((p) => p.row === r).map((p) => p.y))].length;
+  assert.ok(lines(1) >= 2, "the big group fills its height");
+  const ys = C.places.filter((p) => p.row === 0).map((p) => p.y), counts = [...new Set(ys)].map((y) => ys.filter((v) => v === y).length);
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `lines are even: ${counts}`);
+});
