@@ -77,7 +77,7 @@ async function addFiles(list) {
   if (files.length > start) select(start);
 }
 
-$("[data-open]").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+for (const inp of [$("[data-open]"), $("[data-open-2]")]) inp.addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
 $("[data-demo]").addEventListener("click", () => { files.push({ name: "demo-potion", img: demoImage(), result: null }); select(files.length - 1); });
 window.addEventListener("paste", (e) => { if (e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
 window.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
