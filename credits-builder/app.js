@@ -60,21 +60,24 @@ async function addZips(list) {
   render();
 }
 
-function add(name, texts) {
+function add(name, texts, demo = false) {
+  if (!demo) for (const [id, q] of packs) if (q.demo) packs.delete(id);   // real packs replace the samples
   const p = analysePack(name, texts);
+  p.demo = demo;
   Object.assign(p, edits[p.id] || {});
   packs.set(p.id, p);
 }
 
-for (const inp of document.querySelectorAll("[data-folder], [data-folder-2]")) inp.addEventListener("change", (e) => {
+for (const inp of document.querySelectorAll("[data-folder]")) inp.addEventListener("change", (e) => {
   addFolderFiles([...e.target.files].map((file) => ({ path: file.webkitRelativePath || file.name, file })));
   e.target.value = "";
 });
 $("[data-zips]").addEventListener("change", (e) => { addZips([...e.target.files]); e.target.value = ""; });
-for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => {
-  for (const [name, text] of SAMPLES) add(name, text ? [{ path: "LICENSE.txt", text }] : []);
+function loadSamples() {
+  for (const [name, text] of SAMPLES) add(name, text ? [{ path: "LICENSE.txt", text }] : [], true);
   render();
-});
+}
+$("[data-demo]").addEventListener("click", loadSamples);
 
 // drag and drop: folders (walked recursively) and zips
 window.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
@@ -127,22 +130,25 @@ function render() {
   $("[data-summary]").innerHTML = chips.map(([id, cls, count, label]) =>
     `<button class="${cls}" data-f="${id}" aria-pressed="${filter === id}"><b>${count}</b>${label}</button>`).join("");
   $("[data-rows]").innerHTML = list.map((p) => {
-    const hide = matches(p) ? "" : " is-hidden";
-    return `<tr data-id="${esc(p.id)}" class="${p.include ? "" : "excluded"}${hide}">
-  <td class="c-inc"><input type="checkbox" ${p.include ? "checked" : ""} data-e="include" aria-label="Include ${esc(p.name)}"></td>
-  <td class="name"><input type="text" value="${esc(p.name)}" data-e="name" aria-label="Pack name">${p.warnings.length ? `<small>${esc(p.warnings[0].split(":")[0])}</small>` : ""}</td>
-  <td><input type="text" value="${esc(p.creator)}" placeholder="Who made it?" data-e="creator" aria-label="Creator"></td>
-  <td><input type="text" value="${esc(p.link)}" placeholder="https://..." data-e="link" aria-label="Link"></td>
-  <td><input type="text" value="${esc(p.licence)}" placeholder="Licence" data-e="licence" aria-label="Licence"></td>
-  <td><select data-e="credit" aria-label="Credit">${Object.entries(CREDIT).map(([k, v]) => `<option value="${k}" ${p.credit === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
-  <td><span class="tag ${p.commercial}">${COMM[p.commercial]}</span></td>
-  <td><button class="more" aria-expanded="false" aria-label="Why?" title="Why?">?</button></td>
-</tr>
-<tr class="detail${hide}" hidden><td colspan="8">
-  ${p.evidence ? `<div>Based on:</div><p class="ev">“${esc(p.evidence)}”</p>` : "<p>No licence text was found in this pack.</p>"}
-  ${p.warnings.length ? `<ul class="warns">${p.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
-  ${p.files.length ? `<div class="muted small">Read: ${p.files.map(esc).join(", ")}</div>` : ""}
-</td></tr>`;
+    const [stamp, cls] = p.commercial === "no" ? ["Not for sale", "bad"] : p.credit === "unknown" || p.commercial === "unknown" ? ["Unclear", "warn"]
+      : p.credit === "required" || p.credit === "asked" ? ["Credit owed", "owe"] : ["Free to use", "ok"];
+    return `<article class="card ${cls}${p.include ? "" : " excluded"}${matches(p) ? "" : " is-hidden"}" data-id="${esc(p.id)}">
+  <header><label class="inc" title="Put this pack in the credits"><input type="checkbox" ${p.include ? "checked" : ""} data-e="include" aria-label="Include ${esc(p.name)}"></label>
+    <input class="nm" type="text" value="${esc(p.name)}" data-e="name" aria-label="Pack name"><span class="stamp">${stamp}</span></header>
+  <div class="lines">
+    <label><span>by</span><input type="text" value="${esc(p.creator)}" placeholder="who made it?" data-e="creator"></label>
+    <label><span>link</span><input type="text" value="${esc(p.link)}" placeholder="https://..." data-e="link"></label>
+    <label><span>licence</span><input type="text" value="${esc(p.licence)}" placeholder="unknown" data-e="licence"></label>
+    <label><span>credit</span><select data-e="credit">${Object.entries(CREDIT).map(([k, v]) => `<option value="${k}" ${p.credit === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <em class="comm">sale: ${COMM[p.commercial].toLowerCase()}</em></label>
+  </div>
+  ${p.warnings.length ? `<p class="scrawl">${esc(p.warnings[0])}</p>` : ""}
+  <details class="why"><summary>Why?</summary>
+    ${p.evidence ? `<p class="ev">“${esc(p.evidence)}”</p>` : "<p>No licence text was found in this pack.</p>"}
+    ${p.warnings.length > 1 ? `<ul class="warns">${p.warnings.slice(1).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+    ${p.files.length ? `<p class="read">Read: ${p.files.map(esc).join(", ")}</p>` : ""}
+  </details>
+</article>`;
   }).join("");
   preview();
 }
@@ -155,7 +161,7 @@ $("[data-summary]").addEventListener("click", (e) => {
 });
 
 $("[data-rows]").addEventListener("input", (e) => {
-  const el = e.target.closest("[data-e]"), tr = e.target.closest("tr");
+  const el = e.target.closest("[data-e]"), tr = e.target.closest(".card");
   if (!el || !tr) return;
   const p = packs.get(tr.dataset.id), k = el.dataset.e;
   p[k] = el.type === "checkbox" ? el.checked : el.value;
@@ -165,21 +171,31 @@ $("[data-rows]").addEventListener("input", (e) => {
   preview();
 });
 
-$("[data-rows]").addEventListener("click", (e) => {
-  const b = e.target.closest(".more");
-  if (!b) return;
-  const detail = b.closest("tr").nextElementSibling;
-  detail.hidden = !detail.hidden;
-  b.setAttribute("aria-expanded", String(!detail.hidden));
-});
-
 // ---- output ------------------------------------------------------------------------------------------------------
 const output = () => buildCredits([...packs.values()], { title: $("[data-title]").value || "Credits", includeOptional: $("[data-optional]").checked });
 
 function preview() {
   const html = output().html;
   $("[data-preview]").innerHTML = html.slice(html.indexOf("<h1>"), html.lastIndexOf("</body>"));
+  if (document.body.classList.contains("rolling")) setRoll(true);
 }
+
+// ---- the projector: still by default; Roll scrolls the credits slowly and loops until stopped -------------------
+const rollBtn = $("[data-roll-btn]");
+function setRoll(on) {
+  const frame = $("[data-frame]"), roll = $("[data-roll]");
+  document.body.classList.toggle("rolling", on);
+  rollBtn.setAttribute("aria-pressed", String(on));
+  rollBtn.textContent = on ? "■ Stop" : "▶ Roll";
+  if (!on) return;
+  frame.scrollTop = 0;
+  const from = frame.clientHeight, to = roll.scrollHeight;
+  roll.style.setProperty("--from", from + "px");
+  roll.style.setProperty("--to", -to + "px");
+  roll.style.setProperty("--dur", Math.round((from + to) / 28) + "s");   // about 28 px a second
+  roll.style.animation = "none"; void roll.offsetWidth; roll.style.animation = "";
+}
+rollBtn.addEventListener("click", () => setRoll(!document.body.classList.contains("rolling")));
 $("[data-title]").addEventListener("input", preview);
 $("[data-optional]").addEventListener("change", preview);
 
@@ -200,3 +216,5 @@ function toast(msg) {
   document.body.append(t);
   setTimeout(() => t.remove(), 2600);
 }
+
+loadSamples();

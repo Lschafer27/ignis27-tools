@@ -66,6 +66,7 @@ async function readFile(file) {
 }
 
 async function addFiles(list) {
+  if (files.length && files.every((f) => f.demo)) files.length = 0;   // your own images replace the demo
   const start = files.length;
   for (const f of list) {
     if (!f.type.startsWith("image/")) continue;
@@ -78,7 +79,13 @@ async function addFiles(list) {
 }
 
 for (const inp of [$("[data-open]"), $("[data-open-2]")]) inp.addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
-$("[data-demo]").addEventListener("click", () => { files.push({ name: "demo-potion", img: demoImage(), result: null }); select(files.length - 1); });
+function loadDemo() { files.push({ name: "demo-potion", img: demoImage(), result: null, demo: true }); select(files.length - 1); }
+$("[data-demo]").addEventListener("click", loadDemo);
+$("[data-swap]").addEventListener("click", () => {
+  document.body.classList.toggle("swapped");
+  $("[data-ref-label]").textContent = document.body.classList.contains("swapped") ? "The result" : "The original";
+  zoomTouched = false; fitSource(); if (files[cur]?.result) { drawResult(); drawGrid(); }
+});
 window.addEventListener("paste", (e) => { if (e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
 window.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
 window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
@@ -163,7 +170,7 @@ function drawGrid() {
   ctx.stroke();
 }
 $("[data-show-grid]").addEventListener("change", drawGrid);
-window.addEventListener("resize", () => { fitSource(); drawGrid(); });
+window.addEventListener("resize", () => { fitSource(); drawGrid(); if (files[cur]?.result && !zoomTouched) drawResult(); });
 
 function drawResult() {
   const r = files[cur].result.out, wrap = $(".result-wrap");
@@ -199,7 +206,6 @@ function info() {
 
 function strip() {
   const s = $("[data-strip]");
-  s.hidden = files.length < 2;
   $("[data-save-all]").hidden = files.length < 2;
   s.replaceChildren(...files.map((f, i) => {
     const b = document.createElement("button");
@@ -263,3 +269,6 @@ function toast(msg) {
   document.body.append(t);
   setTimeout(() => t.remove(), 2600);
 }
+
+// Open on the demo, so the mat never starts empty. Your own images replace it.
+loadDemo();

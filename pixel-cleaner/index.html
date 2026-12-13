@@ -5,20 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel Grid Cleaner · Ignis27 Tools</title>
 <meta name="description" content="Turn AI-made, upscaled or painted art into clean pixel-art game sprites: finds the hidden pixel grid, removes the background, limits the palette and adds an outline. Free, open source, runs in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%225%22 height=%225%22 fill=%22%23ff9a4a%22/%3E%3Crect x=%229%22 y=%222%22 width=%225%22 height=%225%22 fill=%22%236fd3ff%22/%3E%3Crect x=%222%22 y=%229%22 width=%225%22 height=%225%22 fill=%22%236fd3ff%22/%3E%3Crect x=%229%22 y=%229%22 width=%225%22 height=%225%22 fill=%22%23ff9a4a%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232e6b52%22/%3E%3Cpath d=%22M4 0v16M8 0v16M12 0v16M0 4h16M0 8h16M0 12h16%22 stroke=%22%2378b394%22 stroke-width=%22.6%22/%3E%3Crect x=%225%22 y=%225%22 width=%226%22 height=%226%22 fill=%22%23ff8a3d%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/tool.css">
 <link rel="stylesheet" href="cleaner.css">
 </head>
 <body class="pgc">
-<header class="bar">
-  <a class="mark" href="/" data-home aria-label="Ignis27 Studios">
-    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#0f9d8a"/><g fill="#fff"><rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13" y="6" width="5" height="5" rx="1" opacity=".55"/><rect x="6" y="13" width="5" height="5" rx="1" opacity=".55"/><rect x="13" y="13" width="5" height="5" rx="1"/></g></svg>
+
+<!-- the tool caddy: every setting is a tool you pick up; one tray opens at a time -->
+<nav class="caddy" aria-label="Tools">
+  <a class="mark" href="/" data-home title="Ignis27 Studios" aria-label="Ignis27 Studios home">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="#2e6b52"/><path d="M7 1v22M12 1v22M17 1v22M1 7h22M1 12h22M1 17h22" stroke="#78b394" stroke-width=".8"/><rect x="8" y="8" width="8" height="8" fill="#ff8a3d"/></svg>
   </a>
-  <div class="app-name"><b>Pixel Grid Cleaner</b><span>Ignis27 · free and open source</span></div>
-  <span class="spacer"></span>
-  <details class="pop tips-pop">
-    <summary class="btn ghost">Engine tips</summary>
-    <div class="pop-card">
+  <label class="tool-btn open" title="Open images (or drop / paste them anywhere)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M9 14l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span>Open</span><input type="file" accept="image/*" multiple data-open hidden></label>
+  <button class="tool-btn" data-demo title="Load the demo potion">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4M11 3v4l-5 6a5 5 0 0 0 12 0l-5-6V3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Demo</span></button>
+
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Preset</span></summary>
+    <div class="tray">
+      <h2>Preset</h2>
+      <select data-preset aria-label="Preset"></select>
+      <p class="hint">A starting point for each kind of art. Change anything and it becomes Custom.</p>
+    </div>
+  </details>
+
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9h16M4 14h16M9 4v16M14 4v16" stroke="currentColor" stroke-width="1"/></svg><span>Grid</span></summary>
+    <div class="tray">
+      <h2>Output size</h2>
+      <fieldset class="sizes">
+        <legend class="sr-only">Output size</legend>
+        <label class="radio"><input type="radio" name="size" value="auto" checked><span>Find the grid for me</span></label>
+        <label class="radio"><input type="radio" name="size" value="cell"><span>Each cell is <input type="number" min="2" max="128" step="0.5" value="8" data-cell aria-label="Cell size in source pixels"> source px</span></label>
+        <label class="radio"><input type="radio" name="size" value="width"><span>Make it <input type="number" min="4" max="512" value="48" data-width aria-label="Output width in pixels"> px wide</span></label>
+      </fieldset>
+    </div>
+  </details>
+
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="currentColor"/><circle cx="15.5" cy="8" r="3.2" fill="currentColor" opacity=".6"/><circle cx="12" cy="15.5" r="3.2" fill="currentColor" opacity=".35"/></svg><span>Colours</span></summary>
+    <div class="tray">
+      <h2>Colours</h2>
+      <label class="field"><span>Most colours to keep <output data-out="colours"></output></span><input type="range" min="2" max="64" data-k="colours"></label>
+      <p class="hint">Fewer colours look more like hand-made pixel art. The rack on the right shows what's left.</p>
+    </div>
+  </details>
+
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9M14 4l6 6-3 3-6-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Clean</span></summary>
+    <div class="tray">
+      <h2>Clean-up</h2>
+      <label class="toggle"><input type="checkbox" data-k="removeBg"><span>Remove the background</span></label>
+      <label class="toggle"><input type="checkbox" data-k="despeckle"><span>Fix lone pixels</span></label>
+      <label class="toggle"><input type="checkbox" data-k="specks"><span>Drop stray bits</span></label>
+      <label class="toggle"><input type="checkbox" data-k="trim"><span>Trim empty edges</span></label>
+      <label class="toggle"><input type="checkbox" data-k="outline"><span>Add an outline</span><input type="color" value="#1a1420" data-outline-colour aria-label="Outline colour"></label>
+    </div>
+  </details>
+
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16" stroke="currentColor" stroke-width="2"/><rect x="3.5" y="13" width="5" height="3" rx="1" fill="currentColor"/><rect x="9.5" y="7" width="5" height="3" rx="1" fill="currentColor"/><rect x="15.5" y="15" width="5" height="3" rx="1" fill="currentColor"/></svg><span>Tune</span></summary>
+    <div class="tray">
+      <h2>Fine tune</h2>
+      <label class="field"><span>Background tolerance <output data-out="far"></output></span><input type="range" min="20" max="250" data-k="far"></label>
+      <label class="field"><span>Cell fill needed <output data-out="cover"></output></span><input type="range" min="0.1" max="0.9" step="0.05" data-k="cover"></label>
+      <label class="field"><span>Edge softness <output data-out="step"></output></span><input type="range" min="5" max="90" data-k="step"></label>
+    </div>
+  </details>
+
+  <span class="caddy-gap"></span>
+  <details class="tool" name="tool">
+    <summary class="tool-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7v1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Engines</span></summary>
+    <div class="tray up">
+      <h2>Into your engine</h2>
       <ul>
         <li><b>Unity:</b> Texture Type Sprite, Filter Mode Point (no filter), Compression None, Pixels Per Unit = your tile size (often 16).</li>
         <li><b>Godot:</b> set the texture filter to Nearest (Project Settings → Rendering → Textures, or per node).</li>
@@ -27,90 +88,61 @@
       </ul>
     </div>
   </details>
-  <a class="btn ghost" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
-  <label class="btn btn-primary">Open images…<input type="file" accept="image/*" multiple data-open hidden></label>
-</header>
+  <a class="tool-btn" href="https://github.com/Lschafer27/ignis27-tools/tree/main/pixel-cleaner" title="Source code">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Source</span></a>
+</nav>
 
-<main class="table" data-stage>
+<!-- the cutting mat: the clean sprite large, the original taped to the corner -->
+<main class="mat" data-stage>
+  <div class="ruler top" aria-hidden="true"></div><div class="ruler left" aria-hidden="true"></div>
+  <div class="label-tape" aria-hidden="true">PIXEL GRID CLEANER</div>
   <div class="empty" data-empty>
-    <div class="hello">
-      <div class="before-after" aria-hidden="true">
-        <svg class="ba blurry" viewBox="-2 -2 16 16" aria-hidden="true"><defs><filter id="soft"><feGaussianBlur stdDeviation=".45"/></filter></defs><rect x="-2" y="-2" width="16" height="16" fill="#efe2c8"/><g filter="url(#soft)"><rect x="4" y="0" width="1" height="1" fill="#1e1424"/><rect x="5" y="0" width="1" height="1" fill="#1e1424"/><rect x="6" y="0" width="1" height="1" fill="#1e1424"/><rect x="7" y="0" width="1" height="1" fill="#1e1424"/><rect x="4" y="1" width="1" height="1" fill="#1e1424"/><rect x="5" y="1" width="1" height="1" fill="#f4ecf6"/><rect x="6" y="1" width="1" height="1" fill="#f4ecf6"/><rect x="7" y="1" width="1" height="1" fill="#1e1424"/><rect x="5" y="2" width="1" height="1" fill="#8a5a3a"/><rect x="6" y="2" width="1" height="1" fill="#8a5a3a"/><rect x="4" y="3" width="1" height="1" fill="#1e1424"/><rect x="5" y="3" width="1" height="1" fill="#8a5a3a"/><rect x="6" y="3" width="1" height="1" fill="#8a5a3a"/><rect x="7" y="3" width="1" height="1" fill="#1e1424"/><rect x="3" y="4" width="1" height="1" fill="#1e1424"/><rect x="4" y="4" width="1" height="1" fill="#c04cc0"/><rect x="5" y="4" width="1" height="1" fill="#c04cc0"/><rect x="6" y="4" width="1" height="1" fill="#c04cc0"/><rect x="7" y="4" width="1" height="1" fill="#c04cc0"/><rect x="8" y="4" width="1" height="1" fill="#1e1424"/><rect x="2" y="5" width="1" height="1" fill="#1e1424"/><rect x="3" y="5" width="1" height="1" fill="#c04cc0"/><rect x="4" y="5" width="1" height="1" fill="#f09ae8"/><rect x="5" y="5" width="1" height="1" fill="#f09ae8"/><rect x="6" y="5" width="1" height="1" fill="#c04cc0"/><rect x="7" y="5" width="1" height="1" fill="#c04cc0"/><rect x="8" y="5" width="1" height="1" fill="#c04cc0"/><rect x="9" y="5" width="1" height="1" fill="#1e1424"/><rect x="1" y="6" width="1" height="1" fill="#1e1424"/><rect x="2" y="6" width="1" height="1" fill="#c04cc0"/><rect x="3" y="6" width="1" height="1" fill="#c04cc0"/><rect x="4" y="6" width="1" height="1" fill="#f09ae8"/><rect x="5" y="6" width="1" height="1" fill="#c04cc0"/><rect x="6" y="6" width="1" height="1" fill="#c04cc0"/><rect x="7" y="6" width="1" height="1" fill="#c04cc0"/><rect x="8" y="6" width="1" height="1" fill="#c04cc0"/><rect x="9" y="6" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="6" width="1" height="1" fill="#1e1424"/><rect x="1" y="7" width="1" height="1" fill="#1e1424"/><rect x="2" y="7" width="1" height="1" fill="#c04cc0"/><rect x="3" y="7" width="1" height="1" fill="#c04cc0"/><rect x="4" y="7" width="1" height="1" fill="#c04cc0"/><rect x="5" y="7" width="1" height="1" fill="#c04cc0"/><rect x="6" y="7" width="1" height="1" fill="#c04cc0"/><rect x="7" y="7" width="1" height="1" fill="#c04cc0"/><rect x="8" y="7" width="1" height="1" fill="#c04cc0"/><rect x="9" y="7" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="7" width="1" height="1" fill="#1e1424"/><rect x="1" y="8" width="1" height="1" fill="#1e1424"/><rect x="2" y="8" width="1" height="1" fill="#c04cc0"/><rect x="3" y="8" width="1" height="1" fill="#c04cc0"/><rect x="4" y="8" width="1" height="1" fill="#c04cc0"/><rect x="5" y="8" width="1" height="1" fill="#c04cc0"/><rect x="6" y="8" width="1" height="1" fill="#c04cc0"/><rect x="7" y="8" width="1" height="1" fill="#c04cc0"/><rect x="8" y="8" width="1" height="1" fill="#7a2d8c"/><rect x="9" y="8" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="8" width="1" height="1" fill="#1e1424"/><rect x="2" y="9" width="1" height="1" fill="#1e1424"/><rect x="3" y="9" width="1" height="1" fill="#c04cc0"/><rect x="4" y="9" width="1" height="1" fill="#c04cc0"/><rect x="5" y="9" width="1" height="1" fill="#c04cc0"/><rect x="6" y="9" width="1" height="1" fill="#c04cc0"/><rect x="7" y="9" width="1" height="1" fill="#7a2d8c"/><rect x="8" y="9" width="1" height="1" fill="#7a2d8c"/><rect x="9" y="9" width="1" height="1" fill="#1e1424"/><rect x="3" y="10" width="1" height="1" fill="#1e1424"/><rect x="4" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="5" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="6" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="7" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="8" y="10" width="1" height="1" fill="#1e1424"/><rect x="4" y="11" width="1" height="1" fill="#1e1424"/><rect x="5" y="11" width="1" height="1" fill="#1e1424"/><rect x="6" y="11" width="1" height="1" fill="#1e1424"/><rect x="7" y="11" width="1" height="1" fill="#1e1424"/></g></svg><span class="arrow">→</span><svg class="ba crisp" viewBox="-2 -2 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="1" height="1" fill="#1e1424"/><rect x="5" y="0" width="1" height="1" fill="#1e1424"/><rect x="6" y="0" width="1" height="1" fill="#1e1424"/><rect x="7" y="0" width="1" height="1" fill="#1e1424"/><rect x="4" y="1" width="1" height="1" fill="#1e1424"/><rect x="5" y="1" width="1" height="1" fill="#f4ecf6"/><rect x="6" y="1" width="1" height="1" fill="#f4ecf6"/><rect x="7" y="1" width="1" height="1" fill="#1e1424"/><rect x="5" y="2" width="1" height="1" fill="#8a5a3a"/><rect x="6" y="2" width="1" height="1" fill="#8a5a3a"/><rect x="4" y="3" width="1" height="1" fill="#1e1424"/><rect x="5" y="3" width="1" height="1" fill="#8a5a3a"/><rect x="6" y="3" width="1" height="1" fill="#8a5a3a"/><rect x="7" y="3" width="1" height="1" fill="#1e1424"/><rect x="3" y="4" width="1" height="1" fill="#1e1424"/><rect x="4" y="4" width="1" height="1" fill="#c04cc0"/><rect x="5" y="4" width="1" height="1" fill="#c04cc0"/><rect x="6" y="4" width="1" height="1" fill="#c04cc0"/><rect x="7" y="4" width="1" height="1" fill="#c04cc0"/><rect x="8" y="4" width="1" height="1" fill="#1e1424"/><rect x="2" y="5" width="1" height="1" fill="#1e1424"/><rect x="3" y="5" width="1" height="1" fill="#c04cc0"/><rect x="4" y="5" width="1" height="1" fill="#f09ae8"/><rect x="5" y="5" width="1" height="1" fill="#f09ae8"/><rect x="6" y="5" width="1" height="1" fill="#c04cc0"/><rect x="7" y="5" width="1" height="1" fill="#c04cc0"/><rect x="8" y="5" width="1" height="1" fill="#c04cc0"/><rect x="9" y="5" width="1" height="1" fill="#1e1424"/><rect x="1" y="6" width="1" height="1" fill="#1e1424"/><rect x="2" y="6" width="1" height="1" fill="#c04cc0"/><rect x="3" y="6" width="1" height="1" fill="#c04cc0"/><rect x="4" y="6" width="1" height="1" fill="#f09ae8"/><rect x="5" y="6" width="1" height="1" fill="#c04cc0"/><rect x="6" y="6" width="1" height="1" fill="#c04cc0"/><rect x="7" y="6" width="1" height="1" fill="#c04cc0"/><rect x="8" y="6" width="1" height="1" fill="#c04cc0"/><rect x="9" y="6" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="6" width="1" height="1" fill="#1e1424"/><rect x="1" y="7" width="1" height="1" fill="#1e1424"/><rect x="2" y="7" width="1" height="1" fill="#c04cc0"/><rect x="3" y="7" width="1" height="1" fill="#c04cc0"/><rect x="4" y="7" width="1" height="1" fill="#c04cc0"/><rect x="5" y="7" width="1" height="1" fill="#c04cc0"/><rect x="6" y="7" width="1" height="1" fill="#c04cc0"/><rect x="7" y="7" width="1" height="1" fill="#c04cc0"/><rect x="8" y="7" width="1" height="1" fill="#c04cc0"/><rect x="9" y="7" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="7" width="1" height="1" fill="#1e1424"/><rect x="1" y="8" width="1" height="1" fill="#1e1424"/><rect x="2" y="8" width="1" height="1" fill="#c04cc0"/><rect x="3" y="8" width="1" height="1" fill="#c04cc0"/><rect x="4" y="8" width="1" height="1" fill="#c04cc0"/><rect x="5" y="8" width="1" height="1" fill="#c04cc0"/><rect x="6" y="8" width="1" height="1" fill="#c04cc0"/><rect x="7" y="8" width="1" height="1" fill="#c04cc0"/><rect x="8" y="8" width="1" height="1" fill="#7a2d8c"/><rect x="9" y="8" width="1" height="1" fill="#7a2d8c"/><rect x="10" y="8" width="1" height="1" fill="#1e1424"/><rect x="2" y="9" width="1" height="1" fill="#1e1424"/><rect x="3" y="9" width="1" height="1" fill="#c04cc0"/><rect x="4" y="9" width="1" height="1" fill="#c04cc0"/><rect x="5" y="9" width="1" height="1" fill="#c04cc0"/><rect x="6" y="9" width="1" height="1" fill="#c04cc0"/><rect x="7" y="9" width="1" height="1" fill="#7a2d8c"/><rect x="8" y="9" width="1" height="1" fill="#7a2d8c"/><rect x="9" y="9" width="1" height="1" fill="#1e1424"/><rect x="3" y="10" width="1" height="1" fill="#1e1424"/><rect x="4" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="5" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="6" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="7" y="10" width="1" height="1" fill="#7a2d8c"/><rect x="8" y="10" width="1" height="1" fill="#1e1424"/><rect x="4" y="11" width="1" height="1" fill="#1e1424"/><rect x="5" y="11" width="1" height="1" fill="#1e1424"/><rect x="6" y="11" width="1" height="1" fill="#1e1424"/><rect x="7" y="11" width="1" height="1" fill="#1e1424"/></svg>
-      </div>
-      <h1>Make AI art into real pixel art</h1>
-      <p>Drop an AI-made "pixel art" image, an upscaled sprite or a painting. The cleaner finds the hidden pixel grid,
-        removes the background, limits the palette and hands you a crisp 1× sprite.</p>
-      <p class="cta"><label class="btn btn-primary big">Choose images…<input type="file" accept="image/*" multiple data-open-2 hidden></label>
-        <button class="btn" data-demo>Try the demo image</button></p>
-      <p class="muted small">Or drop / paste images anywhere. Nothing is uploaded: everything happens in this browser tab.</p>
-    </div>
+    <p>Drop an AI-made "pixel art" image, an upscaled sprite or a painting on the mat.</p>
+    <label class="btn">Choose images…<input type="file" accept="image/*" multiple data-open-2 hidden></label>
   </div>
   <div class="views" data-views hidden>
-    <figure class="card view">
-      <figcaption><span class="tag">Before</span><label class="check small"><input type="checkbox" data-show-grid checked> Show the grid it found</label></figcaption>
-      <div class="canvas-wrap checker"><canvas class="src" data-src></canvas><canvas class="overlay" data-grid></canvas></div>
-    </figure>
-    <figure class="card view">
-      <figcaption><span class="tag after">After</span><label class="small zoom">Zoom <input type="range" min="1" max="16" value="6" data-zoom> <output data-zoom-out>6×</output></label></figcaption>
+    <figure class="work">
       <div class="canvas-wrap checker result-wrap"><canvas class="pixelated" data-out-canvas></canvas></div>
     </figure>
-    <aside class="card result" aria-label="Result">
-      <section data-info hidden>
-        <h2>Result</h2>
-        <p class="big-dims"><span data-dims></span></p>
-        <p class="small muted"><span data-ncol></span></p>
-        <div class="swatches" data-swatches aria-label="Palette (click a colour to copy it)"></div>
-        <p data-notes class="small notes"></p>
-      </section>
-      <section class="export" data-export hidden>
-        <h2>Save</h2>
-        <div class="row">
-          <label class="scale"><span class="sr-only">Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
-          <button class="btn btn-primary" data-save>Download PNG</button>
-        </div>
-        <div class="row">
-          <button class="btn" data-save-pal="gpl" title="GIMP / Aseprite / Krita palette">Palette .gpl</button>
-          <button class="btn" data-save-pal="hex" title="One hex colour per line (Lospec format)">Palette .hex</button>
-        </div>
-        <button class="btn wide" data-save-all hidden>Download all as ZIP</button>
-      </section>
-    </aside>
+    <figure class="ref" data-ref>
+      <span class="tape" aria-hidden="true"></span>
+      <div class="canvas-wrap checker"><canvas class="src" data-src></canvas><canvas class="overlay" data-grid></canvas></div>
+      <figcaption>
+        <span data-ref-label>The original</span>
+        <label><input type="checkbox" data-show-grid checked> grid it found</label>
+        <button class="swap" data-swap title="Swap the original and the result">⇄ swap</button>
+      </figcaption>
+    </figure>
   </div>
-  <div class="strip" data-strip hidden></div>
 </main>
 
-<footer class="dock" aria-label="Settings">
-  <div class="grp">
-    <span class="cap">Preset</span>
-    <select data-preset aria-label="Preset"></select>
-  </div>
-  <fieldset class="grp sizes">
-    <legend class="cap">Output size</legend>
-    <div class="seg">
-      <label><input type="radio" name="size" value="auto" checked><span>Find the grid</span></label>
-      <label><input type="radio" name="size" value="cell"><span>Cell <input type="number" min="2" max="128" step="0.5" value="8" data-cell aria-label="Cell size in source pixels"> px</span></label>
-      <label><input type="radio" name="size" value="width"><span>Width <input type="number" min="4" max="512" value="48" data-width aria-label="Output width in pixels"> px</span></label>
+<!-- the paint-chip rack: what came out, and the save buttons -->
+<aside class="rack" aria-label="Result">
+  <section class="card-top" data-info hidden>
+    <p class="dims" data-dims></p>
+    <p class="ncol"><span data-ncol></span></p>
+    <p data-notes class="notes"></p>
+  </section>
+  <div class="chips-rack" data-swatches aria-label="Palette (click a colour to copy it)"></div>
+  <section class="save" data-export hidden>
+    <div class="row">
+      <label class="scale"><span class="sr-only">Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+      <button class="btn btn-primary grow" data-save>Download PNG</button>
     </div>
-  </fieldset>
-  <label class="grp field colours"><span class="cap">Colours <output data-out="colours"></output></span><input type="range" min="2" max="64" data-k="colours"></label>
-  <div class="grp">
-    <span class="cap">Clean-up</span>
-    <div class="chips">
-      <label class="chip"><input type="checkbox" data-k="removeBg"><span>Background</span></label>
-      <label class="chip"><input type="checkbox" data-k="despeckle"><span>Lone pixels</span></label>
-      <label class="chip"><input type="checkbox" data-k="specks"><span>Stray bits</span></label>
-      <label class="chip"><input type="checkbox" data-k="trim"><span>Trim edges</span></label>
-      <label class="chip outline"><input type="checkbox" data-k="outline"><span>Outline</span><input type="color" value="#1a1420" data-outline-colour aria-label="Outline colour"></label>
+    <div class="row">
+      <button class="btn grow" data-save-pal="gpl" title="GIMP / Aseprite / Krita palette">Palette .gpl</button>
+      <button class="btn grow" data-save-pal="hex" title="One hex colour per line (Lospec format)">.hex</button>
     </div>
-  </div>
-  <details class="grp pop more">
-    <summary class="btn ghost">Fine tune</summary>
-    <div class="pop-card up">
-      <label class="field"><span>Background tolerance <output data-out="far"></output></span><input type="range" min="20" max="250" data-k="far"></label>
-      <label class="field"><span>Cell fill needed <output data-out="cover"></output></span><input type="range" min="0.1" max="0.9" step="0.05" data-k="cover"></label>
-      <label class="field"><span>Edge softness <output data-out="step"></output></span><input type="range" min="5" max="90" data-k="step"></label>
-    </div>
-  </details>
+    <button class="btn wide" data-save-all hidden>Download all as ZIP</button>
+  </section>
+</aside>
+
+<!-- the strip along the bottom edge: your batch, and the loupe -->
+<footer class="strip-bar">
+  <div class="strip" data-strip></div>
+  <label class="loupe" title="Zoom of the result"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4"/></svg>
+    <input type="range" min="1" max="16" value="6" data-zoom aria-label="Zoom"><output data-zoom-out>6×</output></label>
+  <span class="privacy">Nothing is uploaded: it all happens in this tab.</span>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

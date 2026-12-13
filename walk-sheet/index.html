@@ -10,105 +10,84 @@
 <link rel="stylesheet" href="walk.css">
 </head>
 <body class="wss">
-<header class="titlebar win">
-  <a class="mark" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="6" height="5" fill="#e8b84a"/><rect x="4" y="6" width="8" height="5" fill="#9ad46e"/><rect x="4" y="11" width="3" height="4" fill="#aab28e"/><rect x="9" y="11" width="3" height="4" fill="#aab28e"/></svg></a>
-  <h1 class="app-name">Walk Sheet Studio</h1>
-  <span class="sheet-info" data-sheet-info hidden></span>
-  <span class="spacer"></span>
-  <nav class="cmds">
-    <label class="cmd">Open sheet<input type="file" accept="image/*" data-open hidden></label>
-    <button class="cmd" data-demo-2>Demo walker</button>
-    <a class="cmd" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
-  </nav>
-</header>
-
-<main class="dungeon">
-  <aside class="col col-left" aria-label="Sheet settings">
-    <section class="win" data-need hidden>
-      <h2>Rows</h2>
-      <p class="hint">Which way does each row face? A missing left or right is filled by mirroring the other.</p>
-      <ol class="rows" data-rows></ol>
-    </section>
-    <section class="win" data-need hidden>
-      <h2>Frames</h2>
-      <div class="pair">
-        <label class="field"><span>Width</span><input type="number" min="1" max="1024" data-g="fw"></label>
-        <label class="field"><span>Height</span><input type="number" min="1" max="1024" data-g="fh"></label>
-      </div>
-      <details class="adv">
-        <summary>Offset and gaps</summary>
-        <div class="pair">
-          <label class="field"><span>Offset X</span><input type="number" min="0" max="512" data-g="ox"></label>
-          <label class="field"><span>Offset Y</span><input type="number" min="0" max="512" data-g="oy"></label>
-          <label class="field"><span>Gap X</span><input type="number" min="0" max="128" data-g="gx"></label>
-          <label class="field"><span>Gap Y</span><input type="number" min="0" max="128" data-g="gy"></label>
-        </div>
-      </details>
-      <button class="cmd small-cmd" data-guess>Guess frame size</button>
-      <p class="hint" data-why></p>
-    </section>
-  </aside>
-
-  <section class="floor">
-    <div class="title-screen" data-empty>
-      <div class="win menu-win">
-        <p class="kicker">Ignis27 Tools</p>
-        <p class="logo">Walk Sheet<br>Studio</p>
-        <p class="blurb">Drop a character sheet with one row per direction. Watch every direction walk at once, mirror a missing side,
-          put the rows in your engine's order and export with import notes.</p>
-        <div class="menu">
-          <label class="cmd">Open a sheet<input type="file" accept="image/*" data-open-2 hidden></label>
-          <button class="cmd" data-demo>Try the demo walker</button>
-        </div>
-        <p class="hint">Or drop / paste an image anywhere. Nothing is uploaded: it all happens in this browser tab.</p>
-      </div>
+<main class="battle">
+  <section class="stage" data-work aria-label="Your walker, every direction">
+    <div class="sky" aria-hidden="true"></div>
+    <div class="ground" aria-hidden="true"></div>
+    <div class="banner win"><a class="mark" href="/" data-home title="Ignis27 Tools">Ignis27</a><b>Walk Sheet Studio</b><span class="sheet-info" data-sheet-info hidden></span></div>
+    <div class="hud win">
+      <label>Speed <input type="range" min="1" max="12" value="6" data-fps> <output data-fps-out>6</output></label>
+      <label>Zoom <input type="range" min="1" max="10" value="5" data-zoom> <output data-zoom-out>5x</output></label>
+      <button class="cmd small-cmd" data-play aria-pressed="true">Pause</button>
     </div>
-    <div class="work" data-work hidden>
-      <div class="room">
-        <div class="hud win">
-          <label>Speed <input type="range" min="1" max="12" value="6" data-fps> <output data-fps-out>6</output> fps</label>
-          <label>Zoom <input type="range" min="1" max="10" value="5" data-zoom> <output data-zoom-out>5x</output></label>
-          <button class="cmd small-cmd" data-play aria-pressed="true">Pause</button>
-        </div>
-        <div class="walkers" data-walkers></div>
+    <div class="walkers" data-walkers></div>
+    <p class="drop-hint">Drop or paste a sheet anywhere</p>
+  </section>
+  <div data-empty hidden></div>
+
+  <nav class="commands win" aria-label="Commands">
+    <button class="cmd" data-tab="rows" aria-pressed="true">Rows</button>
+    <button class="cmd" data-tab="frames" aria-pressed="false">Frames</button>
+    <button class="cmd" data-tab="output" aria-pressed="false">Output</button>
+    <button class="cmd" data-tab="sheets" aria-pressed="false">Sheets</button>
+    <button class="cmd primary" data-tab="save" aria-pressed="false">Save</button>
+    <hr>
+    <label class="cmd">Open…<input type="file" accept="image/*" data-open hidden></label>
+    <button class="cmd" data-demo>Demo</button>
+  </nav>
+
+  <section class="content win" aria-live="polite">
+    <div class="pane" data-pane="rows">
+      <h2>Rows <small>Which way does each row face? A missing left or right is filled by mirroring the other.</small></h2>
+      <ol class="rows" data-rows></ol>
+    </div>
+    <div class="pane" data-pane="frames" hidden>
+      <h2>Frames <small>the size of one frame on your sheet</small></h2>
+      <div class="stats">
+        <label class="stat"><span>Width</span><input type="number" min="1" max="1024" data-g="fw"></label>
+        <label class="stat"><span>Height</span><input type="number" min="1" max="1024" data-g="fh"></label>
+        <label class="stat"><span>Offset X</span><input type="number" min="0" max="512" data-g="ox"></label>
+        <label class="stat"><span>Offset Y</span><input type="number" min="0" max="512" data-g="oy"></label>
+        <label class="stat"><span>Gap X</span><input type="number" min="0" max="128" data-g="gx"></label>
+        <label class="stat"><span>Gap Y</span><input type="number" min="0" max="128" data-g="gy"></label>
       </div>
-      <ul class="notes win" data-notes></ul>
-      <div class="sheets">
-        <figure class="view win">
-          <figcaption><span>Your sheet</span><span class="dims" data-src-dims></span></figcaption>
-          <div class="canvas-wrap checker"><canvas class="pixelated" data-src></canvas></div>
-        </figure>
-        <figure class="view win">
-          <figcaption><span>Output sheet</span><span class="dims" data-out-dims></span></figcaption>
-          <div class="canvas-wrap checker"><canvas class="pixelated" data-out></canvas></div>
-        </figure>
+      <p class="line"><button class="cmd" data-guess>Guess frame size</button> <span class="hint" data-why></span></p>
+    </div>
+    <div class="pane" data-pane="output" hidden>
+      <h2>Output <small>the sheet your engine gets</small></h2>
+      <div class="stats">
+        <label class="stat wide"><span>Row order</span><select data-layout></select></label>
+        <label class="stat"><span>Frame W</span><input type="number" min="1" max="1024" data-o="outW"></label>
+        <label class="stat"><span>Frame H</span><input type="number" min="1" max="1024" data-o="outH"></label>
+        <label class="stat"><span>Frames/row</span><input type="number" min="1" max="64" data-o="frames"></label>
+        <label class="stat"><span>Padding</span><input type="number" min="0" max="16" data-o="pad"></label>
       </div>
-      <p class="foot">Walk Sheet Studio is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the sprite tools behind the studio's own games.</p>
+      <p class="hint">A bigger frame keeps the feet on the bottom line, with room for hats and weapons. Padding stops engines bleeding neighbouring frames together.</p>
+    </div>
+    <div class="pane sheets" data-pane="sheets" hidden>
+      <figure class="view">
+        <figcaption>Your sheet <span class="dims" data-src-dims></span></figcaption>
+        <div class="canvas-wrap checker"><canvas class="pixelated" data-src></canvas></div>
+      </figure>
+      <figure class="view">
+        <figcaption>Output <span class="dims" data-out-dims></span></figcaption>
+        <div class="canvas-wrap checker"><canvas class="pixelated" data-out></canvas></div>
+      </figure>
+    </div>
+    <div class="pane" data-pane="save" hidden>
+      <h2>Save <small>the ZIP holds the sheet, frame rectangles + animations (JSON) and Unity / Godot import notes</small></h2>
+      <div class="stats">
+        <label class="stat wide"><span>Name</span><input type="text" data-name spellcheck="false"></label>
+        <label class="stat"><span>Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+      <p class="line"><button class="cmd primary" data-save-zip>Sheet + notes (ZIP)</button> <button class="cmd" data-save-png>PNG only</button></p>
     </div>
   </section>
 
-  <aside class="col col-right" aria-label="Output and export">
-    <section class="win" data-need hidden>
-      <h2>Output</h2>
-      <label class="field"><span>Row order</span><select data-layout></select></label>
-      <div class="pair">
-        <label class="field"><span>Frame width</span><input type="number" min="1" max="1024" data-o="outW"></label>
-        <label class="field"><span>Frame height</span><input type="number" min="1" max="1024" data-o="outH"></label>
-        <label class="field"><span>Frames per row</span><input type="number" min="1" max="64" data-o="frames"></label>
-        <label class="field"><span>Padding</span><input type="number" min="0" max="16" data-o="pad"></label>
-      </div>
-      <p class="hint">A bigger frame keeps the feet on the bottom line, with room for hats and weapons. Padding stops engines bleeding neighbouring frames together.</p>
-    </section>
-    <section class="win export" data-need hidden>
-      <h2>Save</h2>
-      <label class="field"><span>Name</span><input type="text" data-name spellcheck="false"></label>
-      <button class="cmd wide primary" data-save-zip>Sheet + notes (ZIP)</button>
-      <div class="row">
-        <button class="cmd" data-save-png>PNG only</button>
-        <label class="field scale"><span class="sr-only">Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
-      </div>
-      <p class="hint">The ZIP holds the sheet (PNG), frame rectangles and animations (JSON) and Unity / Godot import notes.</p>
-    </section>
+  <aside class="status win" aria-label="Notes">
+    <h2>Status</h2>
+    <ul class="notes" data-notes></ul>
+    <p class="fine">Nothing is uploaded: it all happens in this tab. Free and open source (MIT): <a href="https://github.com/Lschafer27/ignis27-tools">source</a>.</p>
   </aside>
 </main>
 <script type="module" src="app.js"></script>

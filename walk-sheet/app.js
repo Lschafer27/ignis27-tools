@@ -247,4 +247,14 @@ addEventListener("dragover", (e) => { e.preventDefault(); document.body.classLis
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
 addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); openFile(e.dataTransfer.files[0]); });
 addEventListener("paste", (e) => { const f = [...e.clipboardData.files][0]; if (f) openFile(f); });
-for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => { const d = demoSheet(); load(new ImageData(d.img.data, d.img.width, d.img.height), d.name, d); });
+function loadDemo() { const d = demoSheet(); load(new ImageData(d.img.data, d.img.width, d.img.height), d.name, d); }
+for (const b of document.querySelectorAll("[data-demo]")) b.addEventListener("click", loadDemo);
+
+// ---- the command menu: one window at a time, like a battle menu ---------------------------------------------------
+for (const b of $$("[data-tab]")) b.addEventListener("click", () => {
+  for (const t of $$("[data-tab]")) t.setAttribute("aria-pressed", String(t === b));
+  for (const p of $$("[data-pane]")) p.hidden = p.dataset.pane !== b.dataset.tab;
+});
+
+// open straight into the demo walker, so there is always someone on stage
+loadDemo();

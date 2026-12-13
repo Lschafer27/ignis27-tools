@@ -72,7 +72,7 @@ async function fromFiles(files) {
   }
   await loadPack(items);
 }
-for (const inp of document.querySelectorAll("[data-folder], [data-folder-2]")) inp.addEventListener("change", (e) => { fromFiles([...e.target.files]); e.target.value = ""; });
+for (const inp of document.querySelectorAll("[data-folder]")) inp.addEventListener("change", (e) => { fromFiles([...e.target.files]); e.target.value = ""; });
 $("[data-files]").addEventListener("change", (e) => fromFiles([...e.target.files]));
 addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
@@ -91,7 +91,7 @@ addEventListener("drop", async (e) => {
   for (const en of entries) await walk(en, "");
   if (files.length) fromFiles(files);
 });
-for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => {
+function loadDemo() {
   const list = demoPack().map(({ path, img }) => {
     const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
     c.getContext("2d").putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
@@ -100,7 +100,8 @@ for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEv
   start(list, "Demo pack");
   $("[data-title]").value = "Ignis27 Demo Pack";
   render();
-});
+}
+$("[data-demo]").addEventListener("click", loadDemo);
 
 // ---- groups --------------------------------------------------------------------------------------------------------
 function groupList() {
@@ -108,19 +109,12 @@ function groupList() {
   groups.forEach((g) => {
     const li = document.createElement("li"); li.classList.toggle("off", !g.include);
     const sheets = g.items.filter((i) => recs[i].box.frames > 1).length;
-    li.innerHTML = `<div class="g-top"><input type="checkbox" aria-label="Include"><input type="text" spellcheck="false" aria-label="Group name"><span class="small muted"></span></div>
-      <div class="g-meta"><label><input type="checkbox"> Cover</label><span>Frame</span><input type="number" min="0" max="2048" aria-label="Frame width" placeholder="auto">×<input type="number" min="0" max="2048" aria-label="Frame height" placeholder="auto"><span class="sheets-note"></span></div>`;
+    li.innerHTML = `<div class="plank"></div><div class="price-tag"><div class="g-top"><input type="checkbox" aria-label="Include"><input type="text" spellcheck="false" aria-label="Group name"><span class="count"></span></div>
+      <div class="g-meta"><label><input type="checkbox"> Cover</label><span>Frame</span><input type="number" min="0" max="2048" aria-label="Frame width" placeholder="auto">×<input type="number" min="0" max="2048" aria-label="Frame height" placeholder="auto"><span class="sheets-note"></span></div></div>`;
     const [inc, name] = li.querySelectorAll(".g-top input"), [cov, fw, fh] = li.querySelectorAll(".g-meta input");
     inc.checked = g.include; name.value = g.label; cov.checked = g.cover;
-    li.querySelector(".g-top span").textContent = g.items.length;
-    const first = recs[g.items[0]];
-    if (first) {
-      const th = document.createElement("canvas"), b = first.box, k = Math.min(56 / b.w, 56 / b.h);
-      th.className = "g-thumb"; th.width = 56; th.height = 56;
-      const x = th.getContext("2d"); x.imageSmoothingEnabled = k < 1;
-      x.drawImage(first.src, b.x, b.y, b.w, b.h, (56 - b.w * k) / 2, (56 - b.h * k) / 2, b.w * k, b.h * k);
-      li.prepend(th);
-    }
+    li.querySelector(".g-top .count").textContent = g.items.length;
+    stock(li.querySelector(".plank"), g);
     fw.value = g.fw || ""; fh.value = g.fh || "";
     li.querySelector(".sheets-note").textContent = sheets ? `${sheets} sheet${sheets > 1 ? "s" : ""}: first frame` : "";
     inc.addEventListener("change", () => { g.include = inc.checked; li.classList.toggle("off", !g.include); render(); });
@@ -135,11 +129,25 @@ function groupList() {
         const r = recs[i], img = r.src.getContext("2d").getImageData(0, 0, r.w, r.h);
         r.box = g.fw || g.fh ? showBox(img, g.fw || r.w, g.fh || r.h) : showBox(img, r.auto.fw, r.auto.fh);
       }
-      render();
+      stock(li.querySelector(".plank"), g); render();
     };
     fw.addEventListener("change", reframe); fh.addEventListener("change", reframe);
     ol.append(li);
   });
+}
+
+/** Stands the group's sprites on its shelf, feet on the plank: whole-number scaling keeps pixel art crisp. */
+function stock(plank, g) {
+  plank.textContent = "";
+  const items = spread(g.items, 10);
+  for (const i of items) {
+    const b = recs[i].box, fit = Math.min(64 / b.h, 72 / b.w), k = fit >= 1 ? Math.min(4, Math.floor(fit)) : fit;
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.w * k)); c.height = Math.max(1, Math.round(b.h * k));
+    const x = c.getContext("2d"); x.imageSmoothingEnabled = k < 1;
+    x.drawImage(recs[i].src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+    c.title = recs[i].name; plank.append(c);
+  }
+  if (g.items.length > items.length) { const m = document.createElement("span"); m.className = "more"; m.textContent = `+${g.items.length - items.length}`; plank.append(m); }
 }
 
 // ---- painting --------------------------------------------------------------------------------------------------------
@@ -269,3 +277,10 @@ $("[data-copy]").addEventListener("click", async () => {
   catch { $("[data-listing]").select(); }
   setTimeout(() => ($("[data-copy]").textContent = "Copy"), 1500);
 });
+
+// ---- the stockroom: every sheet, opened on request -------------------------------------------------------------------
+$("[data-stock-open]").addEventListener("click", () => $("[data-stock]").showModal());
+$("[data-stock-close]").addEventListener("click", () => $("[data-stock]").close());
+
+// open straight into the demo pack, so the shop is never empty
+loadDemo();

@@ -11,86 +11,65 @@
 </head>
 <body class="sfm">
 <header class="awning">
-  <div class="awning-row">
-    <a class="sign" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9l2-5h14l2 5" fill="none" stroke="#2a0d05" stroke-width="2"/><rect x="4" y="9" width="16" height="11" rx="2" fill="#2a0d05"/><rect x="9" y="13" width="6" height="7" fill="#ffc65a"/></svg><h1>Storefront Maker</h1></a>
-    <span class="spacer"></span>
-    <label class="tag-btn primary">Choose a folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
-    <label class="tag-btn">Add images or a zip…<input type="file" accept="image/*,.zip" multiple data-files hidden></label>
-    <button class="tag-btn" data-demo-2>Demo pack</button>
-    <a class="tag-btn plain" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
-  </div>
-  <p class="status" data-info hidden></p>
+  <a class="shop-sign" href="/" data-home title="Ignis27 Tools"><small>Ignis27</small>Storefront Maker</a>
+  <span class="status" data-info hidden></span>
+  <span class="spacer"></span>
+  <label class="hang primary">Stock a folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
+  <label class="hang">Images or a zip…<input type="file" accept="image/*,.zip" multiple data-files hidden></label>
+  <button class="hang" data-demo>Demo pack</button>
 </header>
+<div data-empty hidden></div>
 
-<main class="shop">
-  <div class="window" data-empty>
-    <div class="window-card">
-      <p class="eyebrow">Open for business</p>
-      <p class="big">Set out your asset pack</p>
-      <p>Drop a folder of sprites with a sub-folder per kind (Characters, Items, Tiles...). It is laid out as a store page:
-        a 630×500 cover, a preview sheet per group, a labelled contact sheet of everything and the listing text to paste in.</p>
-      <div class="window-actions">
-        <label class="tag-btn primary">Choose a folder…<input type="file" webkitdirectory multiple data-folder-2 hidden></label>
-        <button class="tag-btn" data-demo>Try the demo pack</button>
-      </div>
-      <p class="fine">Nothing is uploaded: everything happens in this browser tab.</p>
+<main class="shopfront" data-work>
+  <section class="front" aria-label="Shop window">
+    <div class="signboard">
+      <input class="kind" type="text" data-kind spellcheck="false" value="Game Asset Pack" aria-label="Kind of pack">
+      <input class="title" type="text" data-title spellcheck="false" aria-label="Pack title">
+      <input class="sub" type="text" data-sub spellcheck="false" placeholder="Subtitle: made from the counts" aria-label="Subtitle">
     </div>
-  </div>
-
-  <article class="store-page" data-work hidden>
-    <section class="hero">
-      <figure class="cover">
-        <canvas data-cover width="630" height="500"></canvas>
-        <figcaption>Cover · 630 × 500</figcaption>
-      </figure>
-      <div class="headline">
-        <input class="kind" type="text" data-kind spellcheck="false" value="Game Asset Pack" aria-label="Kind of pack">
-        <input class="title" type="text" data-title spellcheck="false" aria-label="Pack title">
-        <input class="sub" type="text" data-sub spellcheck="false" placeholder="Subtitle: made from the counts" aria-label="Subtitle">
-        <p class="hint">Click the words above to change them.</p>
-        <div class="buy">
-          <button class="buy-btn" data-save-zip>Download page art (ZIP)</button>
-          <button class="tag-btn" data-save-cover>Cover only (PNG)</button>
-        </div>
-        <p class="fine">The ZIP holds the cover, the preview sheets, the contact sheet pages and the listing text.</p>
-        <section class="card shelves">
-          <h2>Shelves</h2>
-          <p class="fine">One shelf per group. Untick to leave it out; "Cover" picks the rows on the cover (up to 4). Sheets show their first frame: set a frame size if one isn't found.</p>
-          <ol class="groups" data-groups></ol>
-        </section>
-      </div>
-    </section>
-
-    <div class="cols">
-      <div class="main-col">
-        <h2>Screenshots <span data-prev-note></span></h2>
-        <div class="sheets" data-previews></div>
-        <h2>Everything in the pack <span data-contact-note></span></h2>
-        <div class="sheets" data-contact></div>
-      </div>
-      <aside class="side-col">
-        <section class="card">
-          <h2>Look</h2>
-          <div class="pair">
-            <label class="field"><span>Theme</span><select data-theme></select></label>
-            <label class="field"><span>Font</span><select data-font></select></label>
-          </div>
-          <div class="pair">
-            <label class="field"><span>Sheet width</span><select data-width><option value="960">960 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
-            <label class="field"><span>Per preview</span><select data-per><option value="24">up to 24</option><option value="48" selected>up to 48</option><option value="96">up to 96</option><option value="0">all</option></select></label>
-          </div>
-          <label class="check"><input type="checkbox" checked data-labels> Name under each sprite</label>
-          <label class="check"><input type="checkbox" checked data-panels> Tile behind each sprite</label>
-        </section>
-        <section class="card listing">
-          <h2>Listing text <button class="tag-btn small" data-copy>Copy</button></h2>
-          <textarea data-listing readonly spellcheck="false"></textarea>
-        </section>
-      </aside>
+    <figure class="pane">
+      <canvas data-cover width="630" height="500"></canvas>
+      <figcaption>Cover · 630 × 500 · click the sign above to change the words</figcaption>
+    </figure>
+    <div class="sill">
+      <button class="till" data-save-zip>Download page art <small>ZIP</small></button>
+      <button class="hang" data-save-cover>Cover only <small>PNG</small></button>
     </div>
-    <p class="foot">Storefront Maker is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the script that makes the studio's own itch.io asset pack pages.</p>
-  </article>
+  </section>
+
+  <section class="shelving" aria-label="Shelves">
+    <header class="shelf-head">
+      <h2>On the shelves</h2>
+      <p>One shelf per group. Untick to leave it out; <b>Cover</b> picks up to 4 rows for the window. Sheets show their first frame: set a frame size if one isn't found.</p>
+    </header>
+    <ol class="groups" data-groups></ol>
+  </section>
+
+  <aside class="chalk" aria-label="Look and listing">
+    <h2>Today's look</h2>
+    <label class="cf"><span>Theme</span><select data-theme></select></label>
+    <label class="cf"><span>Font</span><select data-font></select></label>
+    <label class="cf"><span>Sheet width</span><select data-width><option value="960">960 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
+    <label class="cf"><span>Per preview</span><select data-per><option value="24">up to 24</option><option value="48" selected>up to 48</option><option value="96">up to 96</option><option value="0">all</option></select></label>
+    <label class="ck"><input type="checkbox" checked data-labels> Name under each sprite</label>
+    <label class="ck"><input type="checkbox" checked data-panels> Tile behind each sprite</label>
+    <h2>Listing <button class="chalk-btn" data-copy>Copy</button></h2>
+    <textarea data-listing readonly spellcheck="false"></textarea>
+    <button class="chalk-btn wide" data-stock-open>Open the stockroom →</button>
+    <p class="fine">The stockroom holds every preview sheet and the contact sheet, all in the ZIP. Nothing is uploaded.
+      <a href="https://github.com/Lschafer27/ignis27-tools">Source</a></p>
+  </aside>
 </main>
+
+<dialog class="stockroom" data-stock aria-label="Stockroom">
+  <header><h2>Stockroom</h2><span class="spacer"></span><button class="hang" data-stock-close>Back to the shop</button></header>
+  <div class="crates">
+    <h3>Screenshots <span data-prev-note></span></h3>
+    <div class="sheets" data-previews></div>
+    <h3>Everything in the pack <span data-contact-note></span></h3>
+    <div class="sheets" data-contact></div>
+  </div>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>
