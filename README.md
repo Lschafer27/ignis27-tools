@@ -1,0 +1,49 @@
+# Ignis27 Tools
+
+Free, open-source tools from [Ignis27 Studios](https://ignis27.itch.io), grown out of the art and build pipelines behind the
+studio's own games. The web tools run entirely in your browser: nothing is uploaded, and they work offline once loaded.
+
+| Tool | What it does |
+|------|--------------|
+| [Pixel Grid Cleaner](pixel-cleaner/) | Turns AI-made, upscaled or painted art into clean pixel-art sprites: finds the hidden pixel grid, removes the background, limits the palette, cleans stray pixels and adds an outline. Batch mode exports a ZIP. |
+
+More are on the way: see [ROADMAP.md](ROADMAP.md).
+
+## Run locally
+
+No build step and no dependencies. Serve the folder with any static server and open a tool:
+
+```sh
+python -m http.server 8000     # then open http://localhost:8000/pixel-cleaner/
+```
+
+(Opening `index.html` straight from disk won't work: browsers block ES modules on `file://`.)
+
+## Tests
+
+Pure logic lives in each tool's `core.js`, with no DOM, so it runs under Node 20+:
+
+```sh
+npm test        # node --test: tool tests + a scan for private names and paths
+```
+
+## Pixel Grid Cleaner: how it works
+
+1. **Background**: flood fill from the image border. A pixel joins the background when it is close to the neighbour it was
+   reached from (so soft gradients are followed) and not too far from the border colour. The largest shape is kept, plus any
+   shape at least 12% of its size.
+2. **Grid**: an edge-strength signal per column and per row is correlated against a comb with one tooth per grid line, for
+   every cell size from 2 to 64 px in 0.05 px steps and every offset. The best match wins; below a calibrated threshold the
+   tool falls back to a fixed output width.
+3. **Palette**: median cut (splitting the box with the most squared error at its mean), refined with k-means.
+4. **Downscale**: each output pixel takes the most common palette colour in its source cell, never an average, so no muddy
+   in-between colours appear. A cell is transparent unless enough of it is opaque.
+5. **Tidy-up**: lone pixels take the colour most of their neighbours share; small stray islands are removed; the sprite is
+   trimmed and given a one-pixel outline.
+
+Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.hex` (Lospec), and a ZIP for batches.
+
+## Licence
+
+Code: MIT (see [LICENSE](LICENSE)). The Orbitron font in `shared/fonts` is by Matt McInerney and The League of Moveable Type,
+under the SIL Open Font License 1.1 (`shared/fonts/OFL-Orbitron.txt`).

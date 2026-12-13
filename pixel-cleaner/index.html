@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Grid Cleaner · Ignis27 Tools</title>
+<meta name="description" content="Turn AI-made, upscaled or painted art into clean pixel-art game sprites: finds the hidden pixel grid, removes the background, limits the palette and adds an outline. Free, open source, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%225%22 height=%225%22 fill=%22%23ff9a4a%22/%3E%3Crect x=%229%22 y=%222%22 width=%225%22 height=%225%22 fill=%22%236fd3ff%22/%3E%3Crect x=%222%22 y=%229%22 width=%225%22 height=%225%22 fill=%22%236fd3ff%22/%3E%3Crect x=%229%22 y=%229%22 width=%225%22 height=%225%22 fill=%22%23ff9a4a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="cleaner.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" data-home><b>IGNIS27</b> TOOLS</a><span class="sep">/</span>
+  <h1>Pixel Grid Cleaner</h1>
+  <span class="spacer"></span>
+  <span class="pill" title="Your images are processed on this device and never uploaded">Runs on your device</span>
+  <a class="btn" href="https://github.com/" data-source hidden>Source</a>
+</header>
+
+<main class="app">
+  <aside class="controls" aria-label="Settings">
+    <section>
+      <h2>Image</h2>
+      <label class="btn btn-primary file-btn">Open images…<input type="file" accept="image/*" multiple data-open hidden></label>
+      <p class="muted small">Or drop / paste images anywhere. Several at once works too.</p>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <label class="field"><span>Preset</span><select data-preset></select></label>
+      <fieldset class="field sizes">
+        <legend class="small muted">Output size</legend>
+        <label class="check"><input type="radio" name="size" value="auto" checked> Find the pixel grid</label>
+        <label class="check"><input type="radio" name="size" value="cell"> Cell size <input type="number" min="2" max="128" step="0.5" value="8" data-cell aria-label="Cell size in source pixels"> px</label>
+        <label class="check"><input type="radio" name="size" value="width"> Width <input type="number" min="4" max="512" value="48" data-width aria-label="Output width in pixels"> px</label>
+      </fieldset>
+      <label class="field"><span>Colours <output data-out="colours"></output></span><input type="range" min="2" max="64" data-k="colours"></label>
+      <label class="check"><input type="checkbox" data-k="removeBg"> Remove background</label>
+      <label class="field indent"><span>Background tolerance <output data-out="far"></output></span><input type="range" min="20" max="250" data-k="far"></label>
+      <label class="check"><input type="checkbox" data-k="despeckle"> Clean up lone pixels</label>
+      <label class="check"><input type="checkbox" data-k="specks"> Remove stray bits</label>
+      <label class="check"><input type="checkbox" data-k="trim"> Trim empty edges</label>
+      <label class="check"><input type="checkbox" data-k="outline"> Outline <input type="color" value="#1a1420" data-outline-colour aria-label="Outline colour"></label>
+      <details class="adv">
+        <summary>More settings</summary>
+        <label class="field"><span>Cell fill needed <output data-out="cover"></output></span><input type="range" min="0.1" max="0.9" step="0.05" data-k="cover"></label>
+        <label class="field"><span>Edge softness <output data-out="step"></output></span><input type="range" min="5" max="90" data-k="step"></label>
+      </details>
+    </section>
+    <section class="result-info" data-info hidden>
+      <h2>Result</h2>
+      <p data-notes class="small"></p>
+      <p class="small"><span data-dims></span> · <span data-ncol></span></p>
+      <div class="swatches" data-swatches aria-label="Palette (click a colour to copy it)"></div>
+    </section>
+    <section class="export" data-export hidden>
+      <h2>Export</h2>
+      <div class="row">
+        <label class="field scale"><span>Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+        <button class="btn btn-primary" data-save>Download PNG</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-save-pal="gpl" title="GIMP / Aseprite / Krita palette">Palette .gpl</button>
+        <button class="btn" data-save-pal="hex" title="One hex colour per line (Lospec format)">Palette .hex</button>
+      </div>
+      <button class="btn wide" data-save-all hidden>Download all as ZIP</button>
+    </section>
+  </aside>
+
+  <section class="stage" data-stage>
+    <div class="empty" data-empty>
+      <div class="drop">
+        <p class="big">Drop an image here</p>
+        <p class="muted">AI-made "pixel art", upscaled sprites or paintings. The cleaner finds the hidden pixel grid,
+          removes the background, limits the palette and gives you a crisp 1× sprite.</p>
+        <p><button class="btn" data-demo>Try the demo image</button></p>
+        <p class="muted small">Nothing is uploaded: everything happens in this browser tab.</p>
+      </div>
+    </div>
+    <div class="views" data-views hidden>
+      <figure class="view">
+        <figcaption><span>Original</span><label class="check small"><input type="checkbox" data-show-grid checked> Show grid</label></figcaption>
+        <div class="canvas-wrap checker"><canvas class="src" data-src></canvas><canvas class="overlay" data-grid></canvas></div>
+      </figure>
+      <figure class="view">
+        <figcaption><span>Cleaned</span><label class="small zoom">Zoom <input type="range" min="1" max="16" value="6" data-zoom> <output data-zoom-out>6×</output></label></figcaption>
+        <div class="canvas-wrap checker result-wrap"><canvas class="pixelated" data-out-canvas></canvas></div>
+      </figure>
+    </div>
+    <div class="strip" data-strip hidden></div>
+    <div class="tips">
+      <details>
+        <summary>Using the sprite in a game engine</summary>
+        <ul>
+          <li><b>Unity:</b> Texture Type Sprite, Filter Mode Point (no filter), Compression None, Pixels Per Unit = your tile size (often 16).</li>
+          <li><b>Godot:</b> set the texture filter to Nearest (Project Settings → Rendering → Textures, or per node).</li>
+          <li><b>GameMaker / RPG Maker / others:</b> import as a sprite and turn off smoothing / interpolation.</li>
+          <li>Export at 1× and let the engine scale it. Use 2×–8× only for previews and store pages.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+<footer class="foot muted small">
+  Pixel Grid Cleaner is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the art pipeline for the studio's own games.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

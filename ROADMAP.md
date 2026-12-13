@@ -1,0 +1,57 @@
+# Ignis27 Tools: roadmap
+
+Free, open-source tools from Ignis27 Studios. Each one comes out of the studio's own game pipeline. Where possible a tool runs
+entirely in the browser: no install, no upload, and files never leave your computer.
+
+| # | Tool | Form | Comes from | Status |
+|---|------|------|------------|--------|
+| 1 | **Pixel Grid Cleaner** | Web app | Mythweaver AI-art importer (cut-out, palette-first downscale, despeckle, outline) | Built: v0.1 |
+| 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Next |
+| 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Planned |
+| 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Planned |
+| 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Planned |
+| 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Planned |
+| 7 | **Moonclay Web** | Hosted web app | The Moonclay app (Vite + React, already browser-based) | Planned: needs a static build check |
+| 8 | **Ignis Unity Kit** | Unity package (UPM) | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Planned: extract from the games |
+| 9 | **Real World Terminal** | Desktop/web app | PixelHub's offline life tools | Planned: port out of Unity |
+| 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
+
+## Rules for every tool
+
+- MIT licence. Third-party fonts and assets keep their own licences, listed in the tool's README.
+- No telemetry and no network calls. Web tools work offline once loaded.
+- Code is extracted from the studio's private repos, never copied whole: no hidden titles, personal names, machine names or paths. `tests/leak_scan.test.mjs` checks this before every release.
+- Each web tool is a plain folder (`index.html` + ES modules), so the Ignis27 site can serve it at `/apps/<tool>/`.
+- Pure logic lives in a DOM-free `core.js` with tests under `tests/` (`node --test`).
+
+## 2. Credits Builder (next)
+
+Pick a folder (or drop a zip). It reads every LICENSE, README and credits file, classifies each pack (CC0, CC BY, CC BY-SA, OFL,
+"commercial OK", non-commercial, unknown), flags packs that need attribution or forbid commercial use, and writes:
+a credits page (HTML + Markdown), an in-game credits text file, and a licence report (CSV) with the warnings first.
+
+## 3. Walk Sheet Studio
+
+Load a sheet, set the frame size, see every direction animate side by side. Mirror right↔left rows (flagging asymmetric details),
+reorder rows to a target engine's layout, re-slice, pad, and export a sheet + Unity/Godot import notes.
+
+## 4. Planet Forge
+
+Seamless spinning pixel-planet textures: pick a kind (terran, ocean, desert, ice, lava, gas giant...), seed and palette; export
+the equirectangular texture, a rotating sprite sheet, and a GIF. Different angle from existing planet generators: wrap-ready
+textures for 3D spheres as well as 2D sprites.
+
+## 5. Storefront Maker
+
+Turn a folder of sprites into itch.io page art: 630×500 cover, preview sheets (characters, world, items) and a contact sheet,
+with title band and counts.
+
+## 6. Star Map Kit
+
+The Ignis27 home page as a kit: a JSON file of worlds (or an itch.io profile export) becomes a static site with the turning
+star map, world pages and a credits page. Python stdlib only.
+
+## 7–10
+
+See the table. Moonclay Web needs a check that its build runs without the dev server. The Unity Kit and Real World Terminal need
+extraction work; PixelHub needs its public edition first.
