@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet Forge · Ignis27 Tools</title>
+<meta name="description" content="Make seamless planet textures and spinning pixel planets: pick a kind (terran, ocean, desert, ice, lava, gas giant...), a seed and colours, then export a wrap-ready texture for 3D spheres, a height map, a spinning sprite sheet and a GIF. Free, open source, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226.5%22 fill=%22%232a7fb8%22/%3E%3Cpath d=%22M4 6h4v3H5zM9 9h3v2H9z%22 fill=%22%236f9a45%22/%3E%3Cpath d=%22M8 1.5a6.5 6.5 0 0 1 0 13a5 6.5 0 0 0 0-13z%22 fill=%22%23000%22 fill-opacity=%22.35%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="forge.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" data-home><b>IGNIS27</b> TOOLS</a><span class="sep">/</span>
+  <h1>Planet Forge</h1>
+  <span class="spacer"></span>
+  <span class="pill" title="Everything is made on this device; nothing is uploaded">Runs on your device</span>
+  <a class="btn" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+</header>
+
+<main class="app">
+  <aside class="controls" aria-label="Settings">
+    <section>
+      <h2>Planet</h2>
+      <label class="field"><span>Kind</span><select data-kind></select></label>
+      <label class="field"><span>Seed</span>
+        <span class="seed"><input type="text" data-seed spellcheck="false"><button class="btn" data-reseed title="A new random seed">New seed</button></span>
+      </label>
+      <button class="btn wide" data-surprise>Surprise me</button>
+      <p class="muted small">The same kind, settings and seed always make the same planet.</p>
+    </section>
+    <section>
+      <h2>Surface</h2>
+      <label class="field"><span>Feature size <output data-out="detail"></output></span><input type="range" min="0.5" max="2.5" step="0.05" data-o="detail"></label>
+      <label class="field" data-only="sea"><span>Sea level <output data-out="sea"></output></span><input type="range" min="0.1" max="0.9" step="0.01" data-o="sea"></label>
+      <label class="field"><span>Cloud cover <output data-out="clouds"></output></span><input type="range" min="0" max="1" step="0.01" data-o="clouds"></label>
+      <label class="field"><span>Polar ice <output data-out="caps"></output></span><input type="range" min="0" max="0.5" step="0.01" data-o="caps"></label>
+      <label class="field" data-only="craters"><span>Craters <output data-out="craters"></output></span><input type="range" min="0" max="120" step="1" data-o="craters"></label>
+      <label class="field" data-only="spots"><span>Storm spots <output data-out="spots"></output></span><input type="range" min="0" max="6" step="1" data-o="spots"></label>
+    </section>
+    <section>
+      <h2>Colour</h2>
+      <label class="field"><span>Colour steps</span><select data-o="steps">
+        <option value="0">Smooth</option><option value="3">3 (chunky)</option><option value="4">4</option><option value="5">5</option>
+        <option value="6">6</option><option value="8">8</option><option value="12">12</option></select></label>
+      <label class="field"><span>Hue shift <output data-out="hue"></output></span><input type="range" min="-180" max="180" step="1" data-o="hue"></label>
+      <div data-palette></div>
+      <button class="btn wide" data-reset-colours>Reset colours</button>
+    </section>
+    <section>
+      <h2>Sprite</h2>
+      <div class="pair">
+        <label class="field"><span>Size</span><select data-s="size">
+          <option>32</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></label>
+        <label class="field"><span>Frames per turn</span><input type="number" min="4" max="240" data-s="frames"></label>
+      </div>
+      <label class="field"><span>Axial tilt <output data-out-s="tilt"></output></span><input type="range" min="-45" max="45" step="1" data-s="tilt"></label>
+      <label class="field"><span>Light from <output data-out-s="light"></output></span><input type="range" min="0" max="359" step="1" data-s="light"></label>
+      <label class="field"><span>Night side <output data-out-s="ambient"></output></span><input type="range" min="0" max="0.6" step="0.01" data-s="ambient"></label>
+      <label class="field"><span>Shading</span><select data-s="shadeSteps">
+        <option value="0">Smooth</option><option value="2">2 bands</option><option value="3">3 bands</option><option value="4">4 bands</option><option value="6">6 bands</option></select></label>
+      <label class="check"><input type="checkbox" data-s="dither"> Dither the band edges</label>
+      <label class="field"><span>Atmosphere glow <output data-out-s="glow"></output></span><input type="range" min="0" max="1" step="0.05" data-s="glow"></label>
+    </section>
+    <section class="export">
+      <h2>Export</h2>
+      <label class="field"><span>Name</span><input type="text" data-name spellcheck="false"></label>
+      <div class="pair">
+        <label class="field"><span>Texture size</span><select data-tex>
+          <option value="256">256 × 128</option><option value="512">512 × 256</option><option value="1024" selected>1024 × 512</option><option value="2048">2048 × 1024</option></select></label>
+        <label class="field"><span>GIF scale</span><select data-gif-scale><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+      </div>
+      <label class="field"><span>GIF background</span><select data-gif-bg><option value="">Transparent</option><option value="#05060f">Space (near black)</option><option value="#000000">Black</option></select></label>
+      <button class="btn btn-primary wide" data-save-zip>Download everything (ZIP)</button>
+      <div class="row3">
+        <button class="btn" data-save="texture">Texture</button>
+        <button class="btn" data-save="sheet">Sheet</button>
+        <button class="btn" data-save="gif">GIF</button>
+      </div>
+      <p class="muted small" data-busy aria-live="polite"></p>
+      <p class="muted small">The ZIP holds the texture, height map, cloud layer, sprite sheet + frame data, GIF, settings and Unity / Godot import notes.</p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="hero">
+      <figure class="planet-view">
+        <div class="space"><canvas class="pixelated" data-planet></canvas></div>
+        <figcaption class="spin-bar">
+          <button class="btn" data-play aria-pressed="true">Pause</button>
+          <label class="small">Speed <input type="range" min="2" max="24" value="8" data-fps> <output data-fps-out>8</output> fps</label>
+          <label class="small">Zoom <input type="range" min="1" max="8" value="4" data-zoom> <output data-zoom-out>4×</output></label>
+          <span class="muted small" data-turn></span>
+        </figcaption>
+      </figure>
+      <div class="side-views">
+        <figure class="view">
+          <figcaption><span>Surface texture, shown twice</span><span class="muted small">the dashed line is where it wraps</span></figcaption>
+          <div class="canvas-wrap"><canvas class="pixelated" data-texture></canvas></div>
+        </figure>
+        <figure class="view">
+          <figcaption><span>Height map</span><span class="muted small">white = high</span></figcaption>
+          <div class="canvas-wrap"><canvas class="pixelated" data-heights></canvas></div>
+        </figure>
+      </div>
+    </div>
+    <figure class="view">
+      <figcaption><span>Sprite sheet</span><span class="muted small" data-sheet-dims></span></figcaption>
+      <div class="canvas-wrap checker sheet-wrap"><canvas class="pixelated" data-sheet></canvas></div>
+    </figure>
+  </section>
+</main>
+<footer class="foot muted small">
+  Planet Forge is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the generator that makes the planets on the studio's star map.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

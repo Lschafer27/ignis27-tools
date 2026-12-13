@@ -8,6 +8,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 | [Pixel Grid Cleaner](pixel-cleaner/) | Turns AI-made, upscaled or painted art into clean pixel-art sprites: finds the hidden pixel grid, removes the background, limits the palette, cleans stray pixels and adds an outline. Batch mode exports a ZIP. |
 | [Credits Builder](credits-builder/) | Point it at your asset folder (or zips): it reads every licence and readme, flags non-commercial, share-alike and unclear packs, shows the sentence behind each verdict, and writes a credits page, Markdown, in-game credits text and a CSV licence report. |
 | [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. Mark which row faces which way, fill a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorder rows for your engine, enlarge or pad frames, and export the sheet with frame JSON and Unity / Godot import notes. |
+| [Planet Forge](planet-forge/) | Seamless planet textures and spinning pixel planets. Pick a kind (terran, ocean, jungle, desert, ice, cratered rock, lava, storm, toxic, crystal, gas giant), a seed and colours; export a wrap-ready equirectangular texture for 3D spheres, a height map, a cloud layer, a spinning sprite sheet with frame JSON, and an animated GIF. |
 
 More are on the way: see [ROADMAP.md](ROADMAP.md).
 
@@ -67,6 +68,22 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
    still one-sided, the character carries something on one side and the mirrored row will show it on the wrong side.
 4. **Output**: frames can be enlarged (the sprite keeps its feet on the bottom line) and padded. Exports a PNG, a
    TexturePacker-style JSON (frame rectangles plus `walk_<direction>` animations) and import notes for Unity and Godot.
+
+## Planet Forge: how it works
+
+1. **Surface**: 3D value noise (a few octaves of fractal noise) is sampled on the surface of a sphere, then unwrapped to an
+   equirectangular texture twice as wide as it is tall. Because the noise lives on the sphere rather than on the flat image,
+   the texture wraps left/right with no seam and the poles don't smear. Each kind turns the height field into colour its own
+   way: sea level and land ramps, sand dunes, ice cracks, craters measured as angles on the sphere, glowing lava cracks,
+   warped bands and storm spots.
+2. **Same seed, same planet**: everything comes from the seed, so a planet can be made again from its settings file. Height
+   ranges are measured on a fixed coarse grid, so a 2048-wide export matches the 512-wide preview.
+3. **Pixel look**: "colour steps" snap each colour ramp to a few flat bands; the sprite's light is cut into bands too, with
+   optional 4×4 ordered dithering at the edges. Texels are sampled, never blended.
+4. **Sprite**: each frame draws the textured sphere with a tilted spin axis, a light direction, a night-side level and an
+   atmosphere rim. Frames cover exactly one turn, so the sheet and the GIF loop.
+5. **GIF**: written in the browser (LZW, one shared palette). If the frames use more than 256 colours they are reduced by
+   median cut. GIF has no soft transparency, so pixels under half alpha drop out.
 
 ## Licence
 

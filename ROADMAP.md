@@ -8,8 +8,8 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 1 | **Pixel Grid Cleaner** | Web app | Mythweaver AI-art importer (cut-out, palette-first downscale, despeckle, outline) | Built: v0.1 + offline build |
 | 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Built: v0.1 + offline build |
 | 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Built: v0.1 + offline build |
-| 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Next |
-| 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Planned |
+| 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Built: v0.1 + offline build |
+| 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Next |
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Planned |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
 | 8 | **Ignis Unity Kit** | Unity package (UPM) | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Planned: extract from the games |
@@ -35,11 +35,11 @@ a credits page (HTML + Markdown), an in-game credits text file, and a licence re
 Load a sheet, set the frame size, see every direction animate side by side. Mirror right↔left rows (flagging asymmetric details),
 reorder rows to a target engine's layout, re-slice, pad, and export a sheet + Unity/Godot import notes.
 
-## 4. Planet Forge
+## 4. Planet Forge (built)
 
 Seamless spinning pixel-planet textures: pick a kind (terran, ocean, desert, ice, lava, gas giant...), seed and palette; export
 the equirectangular texture, a rotating sprite sheet, and a GIF. Different angle from existing planet generators: wrap-ready
-textures for 3D spheres as well as 2D sprites.
+textures for 3D spheres as well as 2D sprites. v0.1 also exports a height map and a separate cloud layer. Later: rings, moons.
 
 ## 5. Storefront Maker
 
