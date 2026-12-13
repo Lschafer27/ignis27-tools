@@ -1,7 +1,8 @@
 // Packs one tool into a single self-contained HTML file that works offline, even opened straight from disk
 // (browsers refuse to load separate ES modules from file://). No dependencies.
 //   node build/offline.mjs <tool> <out.html> [--home https://site/]
-// Handles the module style used in this repo: `import { a, b as c } from "./x.js"` and `export function|const|async function`.
+// Handles the module style used in this repo: `import { a, b as c } from "./x.js"`, `import * as X from "./x.js"` and
+// `export function|const|async function`.
 // Anything else (export default, export { }, re-exports) fails loudly rather than producing a broken file.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
@@ -15,12 +16,12 @@ const dir = join(ROOT, tool);
 
 // ---- JavaScript: one scope per module, in dependency order ----
 const order = [], seen = new Set();
-const IMPORT = /^import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["'];?\s*$/gm;
+const IMPORT = /^import\s*(?:\{([^}]*)\}|\*\s*as\s+([A-Za-z_$][\w$]*))\s*from\s*["']([^"']+)["'];?\s*$/gm;
 function visit(file) {
   if (seen.has(file)) return;
   seen.add(file);
   const src = readFileSync(file, "utf8");
-  for (const m of src.matchAll(IMPORT)) visit(resolve(dirname(file), m[2]));
+  for (const m of src.matchAll(IMPORT)) visit(resolve(dirname(file), m[3]));
   order.push(file);
 }
 const html0 = readFileSync(join(dir, "index.html"), "utf8");
@@ -32,8 +33,9 @@ const idOf = (file) => "__m_" + relative(ROOT, file).replace(/[^a-z0-9]/gi, "_")
 let js = "";
 for (const file of order) {
   let src = readFileSync(file, "utf8");
-  src = src.replace(IMPORT, (_, names, from) => {
+  src = src.replace(IMPORT, (_, names, star, from) => {
     const target = idOf(resolve(dirname(file), from));
+    if (star) return `const ${star} = ${target};`;
     const parts = names.split(",").map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/\s+as\s+/, ": "));
     return `const { ${parts.join(", ")} } = ${target};`;
   });

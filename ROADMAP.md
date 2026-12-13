@@ -13,7 +13,7 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Built: v0.1 |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
 | 8 | **Ignis Unity Kit** | Unity package (UPM) + web editor | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Built: v0.1 |
-| 9 | **Real World Terminal** | Desktop/web app | PixelHub's offline life tools | Planned: port out of Unity |
+| 9 | **Real World Terminal** | Web app (works offline) | PixelHub's offline life tools | Built: v0.1 |
 | 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
 
 ## Rules for every tool
@@ -60,7 +60,15 @@ systems. The Wiki Book Editor writes the books, previews the window, and looks u
 tested against the same examples and the same saved book as the C#. Later: an options window, save slots, a tutorial
 overlay.
 
-## 7, 9, 10
+## 9. Real World Terminal (built)
 
-See the table. Moonclay is freeware with private code, so it lives outside this open-source repo. The Unity Kit and Real World Terminal need
-extraction work; PixelHub needs its public edition first.
+The hub's life tools, ported out of Unity into one web app with a desktop of its own: Today, Shopping (with a pantry, aisle
+order per shop and suggestions from past lists), Recipes, Meals, Chores, Calendar, Timers and Focus, Notes, Calculator and
+Settings, plus a Ctrl+K box for search and quick add. The rules were rewritten in JavaScript from the C# and are tested in
+Node. Data stays in the browser, with backups that merge. Later: sharing a list between two devices without an account,
+and a printable week planner.
+
+## 7, 10
+
+See the table. Moonclay is freeware with private code, so it lives outside this open-source repo. PixelHub needs its
+public edition first.
