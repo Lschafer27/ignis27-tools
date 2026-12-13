@@ -26,7 +26,8 @@ button:focus-visible, .btn:focus-within, input:focus-visible, select:focus-visib
 .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; overflow-x: hidden; }
 .tab-site { text-align: left; }
 .tab-site[aria-pressed="true"], .world[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.sector { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 5px; }
+.charts, .charts * { box-sizing: border-box; }
+.sector { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .sector-head { display: flex; align-items: center; gap: 6px; }
 .sector-head input[type="text"] { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px dashed var(--line); padding: 2px 0; font: 700 12px var(--head); letter-spacing: .08em; text-transform: uppercase; }
 .sector-head input[type="color"] { width: 26px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
