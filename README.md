@@ -10,6 +10,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 | [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. Mark which row faces which way, fill a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorder rows for your engine, enlarge or pad frames, and export the sheet with frame JSON and Unity / Godot import notes. |
 | [Planet Forge](planet-forge/) | Seamless planet textures and spinning pixel planets. Pick a kind (terran, ocean, jungle, desert, ice, cratered rock, lava, storm, toxic, crystal, gas giant), a seed and colours; export a wrap-ready equirectangular texture for 3D spheres, a height map, a cloud layer, a spinning sprite sheet with frame JSON, and an animated GIF. |
 | [Storefront Maker](storefront/) | Turns a folder (or zip) of sprites into store page art for an asset pack: a 630×500 itch.io cover, a preview sheet per sub-folder, a labelled contact sheet of everything, and a contents listing to paste. Animation sheets show their first frame. Five themes, four fonts. |
+| [Star Map Kit](star-map-kit/) | A small Python script (no installs) that turns a JSON list of your games or projects into a static website whose home page is a turning star map: each world a seeded planet in a coloured sector, with a scan panel on hover, its own page, and a credits page. Four themes; works from disk, with scripts off, and with motion turned off. |
 
 More are on the way: see [ROADMAP.md](ROADMAP.md).
 
