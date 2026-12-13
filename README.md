@@ -9,6 +9,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 | [Credits Builder](credits-builder/) | Point it at your asset folder (or zips): it reads every licence and readme, flags non-commercial, share-alike and unclear packs, shows the sentence behind each verdict, and writes a credits page, Markdown, in-game credits text and a CSV licence report. |
 | [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. Mark which row faces which way, fill a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorder rows for your engine, enlarge or pad frames, and export the sheet with frame JSON and Unity / Godot import notes. |
 | [Planet Forge](planet-forge/) | Seamless planet textures and spinning pixel planets. Pick a kind (terran, ocean, jungle, desert, ice, cratered rock, lava, storm, toxic, crystal, gas giant), a seed and colours; export a wrap-ready equirectangular texture for 3D spheres, a height map, a cloud layer, a spinning sprite sheet with frame JSON, and an animated GIF. |
+| [Storefront Maker](storefront/) | Turns a folder (or zip) of sprites into store page art for an asset pack: a 630×500 itch.io cover, a preview sheet per sub-folder, a labelled contact sheet of everything, and a contents listing to paste. Animation sheets show their first frame. Five themes, four fonts. |
 
 More are on the way: see [ROADMAP.md](ROADMAP.md).
 
@@ -84,6 +85,20 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
    atmosphere rim. Frames cover exactly one turn, so the sheet and the GIF loop.
 5. **GIF**: written in the browser (LZW, one shared palette). If the frames use more than 256 colours they are reduced by
    median cut. GIF has no soft transparency, so pixels under half alpha drop out.
+
+## Storefront Maker: how it works
+
+1. **Groups**: one group per folder below the folder everything shares (`Pack/Sprites/Characters/...` becomes
+   "Characters"). Groups can be renamed, left out, or chosen for the cover (up to four rows).
+2. **First frames**: an image counts as an animation sheet only on clear evidence: evenly spaced empty gutters (three or
+   more frames, or gutters both ways), rows found inside the first column when rows touch elsewhere, or a strip of
+   square frames that each stay clear of their sides. Otherwise it is shown whole. Each image is trimmed to its solid pixels.
+   A frame size can be set per group when the guess misses.
+3. **Layout**: pixel art is enlarged by whole numbers only (crisp pixels); big pictures are scaled down smoothly. The
+   cover spreads each row's sprites evenly through the group at the biggest scale that still fits five across. Preview
+   sheets use one cell size per group; the contact sheet splits into pages.
+4. **Words**: the subtitle comes from the counts and the pixel grid most frames share ("Game Asset Pack | 515 sprites |
+   16 px grid"). The listing gives counts, image sizes and animated sheets per group, and the file list for packs up to 400 files.
 
 ## Licence
 

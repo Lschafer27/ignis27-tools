@@ -9,8 +9,8 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Built: v0.1 + offline build |
 | 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Built: v0.1 + offline build |
 | 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Built: v0.1 + offline build |
-| 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Next |
-| 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Planned |
+| 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Built: v0.1 + offline build |
+| 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Next |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
 | 8 | **Ignis Unity Kit** | Unity package (UPM) | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Planned: extract from the games |
 | 9 | **Real World Terminal** | Desktop/web app | PixelHub's offline life tools | Planned: port out of Unity |
@@ -41,7 +41,7 @@ Seamless spinning pixel-planet textures: pick a kind (terran, ocean, desert, ice
 the equirectangular texture, a rotating sprite sheet, and a GIF. Different angle from existing planet generators: wrap-ready
 textures for 3D spheres as well as 2D sprites. v0.1 also exports a height map and a separate cloud layer. Later: rings, moons.
 
-## 5. Storefront Maker
+## 5. Storefront Maker (built)
 
 Turn a folder of sprites into itch.io page art: 630×500 cover, preview sheets (characters, world, items) and a contact sheet,
 with title band and counts.

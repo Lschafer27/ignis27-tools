@@ -62,7 +62,7 @@ export function usedCols(img, gr, row) {
 
 // ---- guessing the frame size -------------------------------------------------------------------------------------
 /** Spacing of the transparent gutters along one axis, or 0 when there are none (frames packed edge to edge). */
-function gutterPeriod(occ) {
+export function gutterPeriod(occ) {
   const starts = [];
   for (let i = 0; i < occ.length; i++) if (occ[i] && (i === 0 || !occ[i - 1])) starts.push(i);
   if (starts.length < 2) return 0;
