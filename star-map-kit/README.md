@@ -7,7 +7,7 @@ made-up planet, grouped with others into coloured sectors, and gets its own page
 - **Plain static output.** HTML, one CSS file and one script, all with relative links. Upload the folder anywhere (itch.io,
   GitHub Pages, Neocities, your own host), or open `index.html` straight from disk.
 - **No images needed.** Planets are painted in the visitor's browser from each world's kind and seed, using
-  [Planet Forge](../planet-forge/). If you have a texture of your own, you can use it instead.
+  [Planet Forge](https://github.com/Lschafer27/ignis27-tools/tree/main/planet-forge). If you have a texture of your own, you can use it instead.
 - **Works without scripts.** Every world is also listed as a card below the map, so the site still works with scripts off,
   on phones and for screen readers.
 - **Motion is slow and can be turned off.** The map turns once every few minutes. A "Motion" button stops the turning and
