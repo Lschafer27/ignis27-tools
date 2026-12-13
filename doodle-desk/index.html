@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Desk · Ignis27 Tools</title>
-<meta name="description" content="A sketchbook in your browser: pencil, ink pen, marker and watercolour with pen pressure, a fill that stays inside your lines, layers like tracing paper, symmetry, QuickShape (hold still and wobbly lines snap straight), and a timelapse you can save as a GIF. Works offline; nothing is uploaded. Free, open source.">
+<meta name="description" content="A sketchbook in your browser: pencil, ink pen, marker and watercolour with pen pressure, a fill that stays inside your lines, layers like tracing paper, a shape stencil, scissors that cut out any shape you draw round, symmetry, QuickShape (hold still and wobbly lines snap straight), and a timelapse you can save as a GIF. Works offline; nothing is uploaded. Free, open source.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%223%22 width=%2212%22 height=%2212%22 rx=%221%22 fill=%22%23f7f1e3%22/%3E%3Cpath d=%22M4 2v3M7 2v3M10 2v3M13 2v3%22 stroke=%22%23555%22 stroke-width=%221.2%22/%3E%3Cpath d=%22M5 12c2-4 4 1 6-4%22 stroke=%22%233d4fb8%22 stroke-width=%221.4%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/tool.css">
 <link rel="stylesheet" href="desk.css">
@@ -25,6 +25,13 @@
 <main class="desk">
   <aside class="cup-side">
     <div class="cup" role="radiogroup" aria-label="Tools" data-tools></div>
+    <div class="stencil" data-stencil hidden>
+      <p class="stencil-title">Stencil</p>
+      <div class="holes" role="radiogroup" aria-label="Shapes" data-shapes></div>
+      <div class="seg" role="radiogroup" aria-label="Shape style" data-shape-style><button data-v="outline" role="radio">Outline</button><button data-v="fill" role="radio">Filled</button><button data-v="both" role="radio">Both</button></div>
+      <div class="seg" role="radiogroup" aria-label="Draw or cut" data-shape-mode><button data-v="add" role="radio" title="Paint the shape">Draw</button><button data-v="cut" role="radio" title="Rub the shape out of this sheet">Cut</button></div>
+      <label class="sides" data-sides-row hidden><span data-sides-out></span><input type="range" min="3" max="12" value="5" data-sides></label>
+    </div>
     <div class="extras">
       <label class="toggle" title="Draw on one side, the other side follows (S)"><input type="checkbox" data-sym> <span>Mirror</span></label>
       <label class="toggle" title="Hold still at the end of a stroke and it snaps to a line, ellipse or box"><input type="checkbox" data-quick checked> <span>QuickShape</span></label>
@@ -45,8 +52,28 @@
       <canvas class="wet" data-wet></canvas>
       <div class="sym-line" data-sym-line hidden></div>
       <span class="snap-chip" data-snap hidden></span>
+      <svg class="sel" data-sel viewBox="0 0 1600 1100" preserveAspectRatio="none" style="display:none" aria-hidden="true">
+        <path class="ants ants-a" data-ants/><path class="ants ants-b" data-ants/>
+        <path class="stalk" data-stalk/>
+        <g data-handle="rotate" class="handle"><circle r="15"/></g>
+        <g data-handle="scale" class="handle"><rect x="-13" y="-13" width="26" height="26" rx="3"/></g>
+      </svg>
+      <div class="sel-bar" data-sel-bar hidden>
+        <button data-act="copy" title="Copy the piece">Copy</button>
+        <button data-act="flipx" title="Flip left to right">Flip ↔</button>
+        <button data-act="flipy" title="Flip upside down">Flip ↕</button>
+        <button data-act="turn" title="Turn a quarter">Turn 90°</button>
+        <button data-act="fill" title="Fill the piece with the colour you're holding">Fill</button>
+        <button data-act="keep" title="Keep only the piece; clear the rest of this sheet">Keep only this</button>
+        <button data-act="clear" title="Cut the piece out and throw it away (Delete)">Delete</button>
+        <button data-act="done" class="done" title="Put it down (Enter)">Done</button>
+      </div>
     </div>
-    <p class="status" data-status aria-live="polite">Pick a pencil from the cup and draw. Hold Alt and click to pick up a colour from the page.</p>
+    <div class="page-foot">
+      <button class="undo" data-undo disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 7H4V2M4.5 7A8.5 8.5 0 1 1 6 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Undo</button>
+      <button class="undo" data-redo disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 7h5V2M19.5 7A8.5 8.5 0 1 0 18 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Redo</button>
+      <p class="status" data-status aria-live="polite">Pick a pencil from the cup and draw. Hold Alt and click to pick up a colour from the page.</p>
+    </div>
   </section>
 
   <aside class="tin-side">
@@ -72,7 +99,7 @@
   <div class="lapse-bar"><span data-lapse-note></span><button class="btn" data-lapse-close>Close</button></div>
 </dialog>
 
-<p class="fine">Doodle Desk is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. Your page saves itself in this browser; nothing is uploaded. Keys: P pencil, I ink, M marker, W watercolour, E eraser, G fill, [ and ] size, S mirror, Ctrl+Z undo, Ctrl+Shift+Z redo.</p>
+<p class="fine">Doodle Desk is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. Your page saves itself in this browser; nothing is uploaded. Keys: P pencil, I ink, M marker, W watercolour, E eraser, G fill, U stencil, L scissors, [ and ] size, S mirror, Ctrl+Z undo, Ctrl+Shift+Z redo. With a cut-out piece: Enter puts it down, Esc lets go, Delete throws it away.</p>
 <script type="module" src="app.js"></script>
 </body>
 </html>

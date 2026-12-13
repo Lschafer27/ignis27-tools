@@ -30,6 +30,8 @@ export const TOOLS = {
   water: { label: "Watercolour", key: "w", size: 34, opacity: 0.5, hint: "Soft and wet. Layer washes to deepen colour." },
   eraser: { label: "Eraser", key: "e", size: 24, opacity: 1, hint: "Rubs out on this layer only." },
   fill: { label: "Fill", key: "g", size: 0, opacity: 1, hint: "Fills an enclosed area. It looks at every layer, so it stops at lines on the ink layer." },
+  shape: { label: "Stencil", key: "u", size: 6, opacity: 1, hint: "Drag out a shape. Shift keeps it even, Alt grows it from the middle. Cut mode rubs the shape out instead." },
+  lasso: { label: "Scissors", key: "l", size: 0, opacity: 1, hint: "Draw round anything to cut it out, then drag it, turn it with the round handle, size it with the square one." },
 };
 
 /** Line width at a pen pressure (0..1). Mice report 0.5. */
@@ -240,3 +242,111 @@ export const PAPERS = {
   night: { label: "Black", colour: "#1d1c22", ink: "rgba(255,255,255,.12)" },
 };
 export const RULINGS = { plain: "Plain", dots: "Dot grid", grid: "Squares", lines: "Lined" };
+
+// ---- the stencil: shapes from a drag ----
+
+export const SHAPES = {
+  line: "Line", arrow: "Arrow", rect: "Box", round: "Rounded box", ellipse: "Ellipse",
+  triangle: "Triangle", diamond: "Diamond", polygon: "Polygon", star: "Star", heart: "Heart",
+};
+
+/** The two corners a drag makes. square: boxes stay square, lines snap to 15°. centre: the drag starts in the middle. */
+export function dragBox([ax, ay], [bx, by], { square = false, centre = false, kind = "rect" } = {}) {
+  let dx = bx - ax, dy = by - ay;
+  if (square) {
+    if (kind === "line" || kind === "arrow") {
+      const len = Math.hypot(dx, dy), step = Math.PI / 12, ang = Math.round(Math.atan2(dy, dx) / step) * step;
+      dx = Math.cos(ang) * len; dy = Math.sin(ang) * len;
+    } else {
+      const m = Math.max(Math.abs(dx), Math.abs(dy));
+      dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m;
+    }
+  }
+  return centre ? { a: [ax - dx, ay - dy], b: [ax + dx, ay + dy] } : { a: [ax, ay], b: [ax + dx, ay + dy] };
+}
+
+/**
+ * A shape's outline as paths: [{ pts: [[x, y]...], closed, solid }]. Lines and arrows run from a to b; every other
+ * shape fills the box between them. `solid` paths are always filled (an arrow's head).
+ */
+export function shapePaths(kind, a, b, { sides = 5, width = 4 } = {}) {
+  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+  const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i, n));
+  switch (kind) {
+    case "line": return [{ pts: [[...a], [...b]], closed: false }];
+    case "arrow": {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+      const head = Math.min(len * 0.45, Math.max(14, width * 4)), half = head * 0.55;
+      const bx = b[0] - ux * head, by = b[1] - uy * head;
+      return [{ pts: [[...a], [bx + ux * head * 0.3, by + uy * head * 0.3]], closed: false },
+        { pts: [[...b], [bx - uy * half, by + ux * half], [bx + uy * half, by - ux * half]], closed: true, solid: true }];
+    }
+    case "rect": return [{ pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true }];
+    case "round": {
+      const r = Math.min(rx, ry) * 0.45, corners = [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]];
+      const pts = [];
+      for (const [ccx, ccy, start] of corners) for (let i = 0; i <= 8; i++) { const t = start + (i / 8) * (Math.PI / 2); pts.push([ccx + Math.cos(t) * r, ccy + Math.sin(t) * r]); }
+      return [{ pts, closed: true }];
+    }
+    case "ellipse": return [{ pts: ring(96, (i, n) => [cx + Math.cos((i / n) * 2 * Math.PI) * rx, cy + Math.sin((i / n) * 2 * Math.PI) * ry]), closed: true }];
+    case "triangle": return [{ pts: [[cx, y0], [x1, y1], [x0, y1]], closed: true }];
+    case "diamond": return [{ pts: [[cx, y0], [x1, cy], [cx, y1], [x0, cy]], closed: true }];
+    case "polygon": {
+      const n = Math.max(3, Math.min(12, Math.round(sides)));
+      return [{ pts: ring(n, (i) => { const t = -Math.PI / 2 + (i / n) * 2 * Math.PI; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]; }), closed: true }];
+    }
+    case "star": {
+      const n = Math.max(3, Math.min(12, Math.round(sides)));
+      return [{ pts: ring(n * 2, (i) => { const t = -Math.PI / 2 + (i / (n * 2)) * 2 * Math.PI, k = i % 2 ? 0.45 : 1; return [cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]; }), closed: true }];
+    }
+    case "heart": {
+      // The classic heart curve, fitted to the box: x in [-16, 16], y in [-17, 12] (screen y points down).
+      return [{ pts: ring(120, (i, n) => {
+        const t = (i / n) * 2 * Math.PI, hx = 16 * Math.sin(t) ** 3, hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        return [cx + (hx / 16) * rx, y0 + ((hy + 12) / 29) * (y1 - y0)];
+      }), closed: true }];
+    }
+    default: return [];
+  }
+}
+
+// ---- scissors: a freeform piece you can move ----
+
+/** Drops lasso points closer than `gap` to the last one kept (a 20-second outline shouldn't be 2,000 points). */
+export function thin(points, gap = 3) {
+  const out = [];
+  for (const p of points) { const q = out[out.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= gap) out.push([p[0], p[1]]); }
+  return out;
+}
+
+export function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Twice the signed area: near zero means the outline encloses nothing worth cutting. */
+export function polyArea(poly) {
+  let s = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) s += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]);
+  return Math.abs(s / 2);
+}
+
+/**
+ * Where a point of a lifted piece lands. The piece turns and scales about the centre of its box (r), flips there,
+ * then moves by dx, dy. t = { dx, dy, s, rot, fx, fy }.
+ */
+export function placePoint([x, y], r, t) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = t.s ?? 1, c = Math.cos(t.rot || 0), s = Math.sin(t.rot || 0);
+  const u = (x - cx) * k * (t.fx ? -1 : 1), v = (y - cy) * k * (t.fy ? -1 : 1);
+  return [cx + (t.dx || 0) + u * c - v * s, cy + (t.dy || 0) + u * s + v * c];
+}
+
+/** The rectangle a moved piece covers. */
+export function placedBounds(r, t) {
+  return bounds([[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]].map((p) => placePoint(p, r, t)));
+}
