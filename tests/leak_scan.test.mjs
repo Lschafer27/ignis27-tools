@@ -22,7 +22,7 @@ function* files(dir) {
 test("no private names, paths or unreleased titles", () => {
   const hits = [];
   for (const f of files(ROOT)) {
-    const text = readFileSync(f, "utf8");
+    const text = readFileSync(f, "utf8").replaceAll("github.com/Lschafer27/ignis27-tools", "");   // the public repo itself
     for (const re of PATTERNS) if (re.test(text)) hits.push(`${f.slice(ROOT.length)}: ${re}`);
   }
   assert.deepEqual(hits, []);
