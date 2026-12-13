@@ -51,6 +51,8 @@ body.pgc { height: 100vh; height: 100dvh; overflow: hidden; display: grid; grid-
 .radio, .toggle { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 5px; background: #fff; border: 1px solid #ddd6c3; cursor: pointer; font-size: 13px; }
 .radio:has(input:checked), .toggle:has(input[type="checkbox"]:checked) { border-color: var(--orange); background: #fff3e8; }
 .radio input[type="radio"], .toggle input[type="checkbox"] { accent-color: var(--orange); width: 16px; height: 16px; flex: none; }
+.shift { margin: 0 0 0 34px; font-size: 12px; color: #6d6555; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.shift input { width: 58px; }
 .toggle { margin-bottom: 6px; }
 .toggle input[type="color"] { margin-left: auto; width: 32px; height: 22px; padding: 0; border: 1px solid #b9b3a1; background: none; }
 

@@ -275,3 +275,52 @@ test("the demo desk is whole and backups merge without losing anything", () => {
   assert.equal(C.normalize(null).format, "real-world-terminal");
   assert.equal(C.normalize({ lists: "nope" }).lists.length, 0);
 });
+
+// ---- audit 2026-12-12: percentages, numeric dates, reminders, repeats ----
+test("the calculator reads percentages and 1e3", () => {
+  assert.equal(C.calc("10%").value, 0.1);
+  assert.equal(C.calc("200*10%").value, 20);
+  assert.equal(C.calc("50+10%").value, 55);
+  assert.equal(C.calc("50-20%").value, 40);
+  assert.equal(C.calc("7 % 3").value, 1);
+  assert.equal(C.calc("1e3+1").value, 1001);
+});
+
+test("quick add: numeric dates, 'the 1st', bare 'at 5' and reminders", () => {
+  const now = new Date(2026, 11, 12, 10, 0);
+  const q = (s, o) => C.quickParse(s, now, o);
+  assert.equal(q("bday 25/12").date, "2026-12-25");
+  assert.equal(q("bday 12/25").date, "2026-12-25");
+  assert.equal(q("trip 1/2", { dayFirst: true }).date, "2027-02-01");
+  assert.equal(q("trip 1/2", { dayFirst: false }).date, "2027-01-02");
+  assert.equal(q("pay rent on the 31st").date, "2026-12-31");
+  const r = q("remind me to call bob at 5");
+  assert.deepEqual([r.kind, r.title, r.time, r.remind], ["event", "Call bob", "17:00", 0]);
+  assert.equal(q("breakfast meeting at 9").time, "09:00");
+});
+
+test("quick add: timers say what they are for", () => {
+  const now = new Date(2026, 11, 12, 10, 0);
+  assert.equal(C.quickParse("pick up kids in 20 minutes", now).title, "pick up kids");
+  const t = C.quickParse("remind me in 10 min to stretch", now);
+  assert.deepEqual([t.kind, t.seconds, t.title], ["timer", 600, "stretch"]);
+});
+
+test("quick add: repeats and several weekdays", () => {
+  const now = new Date(2026, 11, 12, 10, 0);
+  const g = C.quickParse("gym mon wed fri 6am", now);
+  assert.deepEqual(g.dates, ["2026-12-14", "2026-12-16", "2026-12-18"]);
+  assert.equal(g.repeat, "weekly"); assert.equal(g.time, "06:00"); assert.equal(g.title, "Gym");
+  const rent = C.quickParse("pay rent every month on the 1st", now);
+  assert.deepEqual([rent.title, rent.date, rent.repeat], ["Pay rent", "2027-01-01", "monthly"]);
+  assert.equal(C.quickParse("stretch daily 7am", now).repeat, "daily");
+  assert.equal(C.quickParse("bins every tuesday", now).repeat, "weekly");
+  assert.match(C.describeQuick(g), /Mon 14 Dec, Wed 16 Dec, Fri 18 Dec at 06:00, every week/);
+});
+
+test("daily events repeat every day and survive .ics", () => {
+  const e = C.newEvent("Walk", "2026-12-12", "07:00"); e.repeat = "daily";
+  assert.ok(C.occursOn(e, "2026-12-20"));
+  const back = C.parseIcs(C.toIcs([e]));
+  assert.equal(back[0].repeat, "daily");
+});

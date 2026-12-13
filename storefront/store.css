@@ -113,3 +113,12 @@ body.dragging .shelving { box-shadow: inset 0 0 0 4px var(--gold); }
   .chalk { margin: 14px; }
   .awning { flex-wrap: wrap; }
 }
+
+.plank canvas { cursor: pointer; border-radius: 2px; }
+.plank canvas:hover { outline: 2px dashed rgba(255, 214, 120, .7); outline-offset: 2px; }
+.plank canvas.pinned { outline: 2px solid #ffd678; outline-offset: 2px; box-shadow: 0 0 10px rgba(255, 214, 120, .55); }
+.plank canvas:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.art-row { display: flex; align-items: center; gap: 6px; }
+.art-row > span { flex: 1; }
+.sill-note { margin: 6px 0 0; font-size: 12px; color: #e9dfc6; }
+.till:disabled, .hang:disabled { opacity: .45; cursor: not-allowed; }

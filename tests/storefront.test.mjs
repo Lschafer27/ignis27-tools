@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupPaths, packTitle, prettyName, isImagePath, contentBox, detectFrames, showBox, gridGuess, spread, fitScale,
-  gridLayout, coverLayout, contactPages, subtitle, listingText, COVER } from "../storefront/core.js";
+  gridLayout, coverLayout, contactPages, subtitle, listingText, COVER, COVER_SIZES, isGenericName, gifLayout } from "../storefront/core.js";
 import { demoPack } from "../storefront/demo.js";
 
 const blank = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
@@ -115,4 +115,20 @@ test("rows that touch are found inside the first column; square strips need clea
   assert.deepEqual([detectFrames(strip).fw, detectFrames(strip).fh], [48, 48]);
   const banner = blank(192, 48); dot(banner, 0, 10, 192, 20);   // one long sprite touching both ends
   assert.equal(detectFrames(banner).frames, 1);
+});
+
+// ---- audit 2026-12-12 ----
+test("generic export folders don't become the pack title", () => {
+  for (const g of ["32px", "png", "Sprites", "export", "64x64", "2x", "New folder"]) assert.equal(isGenericName(g), true, g);
+  for (const n of ["Craterhold", "Forest Tiles", "Ancient_Greece"]) assert.equal(isGenericName(n), false, n);
+  assert.equal(packTitle(["32px/ground/a.png"], ""), "");
+  assert.equal(packTitle(["Forest_Tiles/ground/a.png"], ""), "Forest Tiles");
+});
+
+test("cover sizes and the animated preview layout", () => {
+  assert.deepEqual([COVER_SIZES.itch.w, COVER_SIZES.itch.h], [630, 500]);
+  const L = gifLayout([{ w: 32, h: 32 }, { w: 32, h: 32 }, { w: 48, h: 48 }], { width: 630 });
+  assert.equal(L.places.length, 3);
+  assert.ok(L.places.every((p) => p.k === L.places[0].k && Number.isInteger(p.k) && p.x >= 0 && p.x + p.w <= 630));
+  assert.ok(L.height <= 630);
 });

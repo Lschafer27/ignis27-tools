@@ -7,7 +7,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const MAX_SIDE = 4096;
 
-const opts = { ...PRESETS["ai-sprite"], step: 34, far: 120, cell: 8, outlineColour: [26, 20, 32] };
+const opts = { ...PRESETS["ai-sprite"], step: 34, far: 120, cell: 8, ox: 0, oy: 0, outlineColour: [26, 20, 32] };
 const files = [];   // { name, img, result }
 let cur = -1, zoom = 6, zoomTouched = false, timer = 0;
 
@@ -26,6 +26,8 @@ function showOpts() {
   $$('input[name="size"]').forEach((r) => (r.checked = r.value === opts.size));
   $("[data-width]").value = opts.width;
   $("[data-cell]").value = opts.cell;
+  $("[data-ox]").value = opts.ox ?? 0;
+  $("[data-oy]").value = opts.oy ?? 0;
   $("[data-k='far']").closest(".field").hidden = !opts.removeBg;
 }
 
@@ -47,6 +49,7 @@ $$("[data-k]").forEach((el) => el.addEventListener("input", () => {
 $$('input[name="size"]').forEach((r) => r.addEventListener("change", () => { opts.size = r.value; changed(); }));
 $("[data-width]").addEventListener("input", (e) => { opts.width = Math.max(4, Number(e.target.value) || 48); opts.size = "width"; showOpts(); changed(); });
 $("[data-cell]").addEventListener("input", (e) => { opts.cell = Math.max(2, Number(e.target.value) || 8); opts.size = "cell"; showOpts(); changed(); });
+for (const k of ["ox", "oy"]) $(`[data-${k}]`).addEventListener("input", (e) => { opts[k] = Math.max(0, Number(e.target.value) || 0); opts.size = "cell"; showOpts(); changed(); });
 $("[data-outline-colour]").addEventListener("input", (e) => {
   const v = e.target.value;
   opts.outlineColour = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
@@ -78,7 +81,7 @@ async function addFiles(list) {
   if (files.length > start) select(start);
 }
 
-for (const inp of [$("[data-open]"), $("[data-open-2]")]) inp.addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+for (const inp of [$("[data-open]"), $("[data-open-2]")]) inp.addEventListener("change", (e) => { addFiles([...e.target.files]); e.target.value = ""; });
 function loadDemo() { files.push({ name: "demo-potion", img: demoImage(), result: null, demo: true }); select(files.length - 1); }
 $("[data-demo]").addEventListener("click", loadDemo);
 $("[data-swap]").addEventListener("click", () => {
@@ -86,10 +89,10 @@ $("[data-swap]").addEventListener("click", () => {
   $("[data-ref-label]").textContent = document.body.classList.contains("swapped") ? "The result" : "The original";
   zoomTouched = false; fitSource(); if (files[cur]?.result) { drawResult(); drawGrid(); }
 });
-window.addEventListener("paste", (e) => { if (e.clipboardData?.files?.length) addFiles(e.clipboardData.files); });
+window.addEventListener("paste", (e) => { if (e.clipboardData?.files?.length) addFiles([...e.clipboardData.files]); });
 window.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
 window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
-window.addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); addFiles(e.dataTransfer.files); });
+window.addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); addFiles([...e.dataTransfer.files]); });
 
 function select(i) {
   cur = i;
@@ -113,6 +116,9 @@ function run() {
   const f = files[cur];
   if (!f) return;
   f.result = clean(f.img, opts);
+  // a grid found automatically becomes the starting point for fixing it by hand
+  const g = f.result.grid;
+  if (opts.size === "auto" && g) { opts.cell = g.sx; opts.ox = Math.round((g.ox % g.sx) * 2) / 2; opts.oy = Math.round((g.oy % g.sy) * 2) / 2; showOpts(); }
   drawResult();
   drawGrid();
   info();

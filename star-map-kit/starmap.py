@@ -6,10 +6,12 @@ library only. MIT licence, Ignis27 Studios.
   python starmap.py new [folder]                 write an example worlds.json (and nothing else) to start from
   python starmap.py build worlds.json [-o site]  build the site into a folder (default: site/ next to worlds.json)
   python starmap.py serve [site] [--port 8000]   preview it at http://localhost:8000
+  python starmap.py edit [worlds.json]           edit it with forms in your browser: Save writes the file, Build builds
 
 The site is plain HTML, CSS and one script, with relative links: upload the folder anywhere, or open index.html from disk.
 Planets are painted in the visitor's browser from each world's kind and seed (Planet Forge), so no images are needed.
 """
+import difflib
 import argparse
 import html
 import json
@@ -111,19 +113,37 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-") or "world"
 
 
-def load(path):
+def load(path, notes=None):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except json.JSONDecodeError as e:
         raise KitError(f"{path}: not valid JSON (line {e.lineno}, column {e.colno}): {e.msg}")
-    return check(data)
+    return check(data, notes)
 
 
-def check(data):
-    """Fills in defaults and explains anything wrong in plain words. Returns the cleaned data."""
+SITE_KEYS = {"title", "tagline", "kicker", "intro", "theme", "turn_minutes", "links", "credits", "footer"}
+SECTOR_KEYS = {"id", "name", "color"}
+WORLD_KEYS = {"title", "id", "sector", "tagline", "description", "features", "status", "size", "cluster", "members",
+              "planet", "texture", "image", "links"}
+
+
+def typos(where, got, known, notes):
+    """Fields nobody reads are usually typos ("tittle"): say so, with a guess, but don't stop the build."""
+    for k in got:
+        if k not in known and not str(k).startswith("_"):
+            guess = difflib.get_close_matches(str(k), sorted(known), n=1)
+            notes.append(f'{where}: "{k}" is not a field the kit reads' + (f' (did you mean "{guess[0]}"?)' if guess else "") + ".")
+
+
+def check(data, notes=None):
+    """Fills in defaults and explains anything wrong in plain words: every problem at once, not just the first.
+    Returns the cleaned data. Warnings (unknown fields) go into `notes` if a list is given."""
+    notes = [] if notes is None else notes
+    problems = []
     if not isinstance(data, dict) or not isinstance(data.get("worlds"), list) or not data["worlds"]:
         raise KitError('worlds.json needs a "worlds" list with at least one world in it.')
+    typos("site", data.get("site") or {}, SITE_KEYS, notes)
     site = dict(data.get("site") or {})
     site.setdefault("title", "My Worlds")
     site.setdefault("tagline", "")
@@ -134,37 +154,57 @@ def check(data):
     site.setdefault("credits", [])
     site["theme"] = site.get("theme", "nebula")
     if site["theme"] not in THEMES:
-        raise KitError(f'site.theme "{site["theme"]}" is not a theme. Pick one of: {", ".join(THEMES)}.')
-    site["turn_minutes"] = float(site.get("turn_minutes", 6))
+        problems.append(f'site.theme "{site["theme"]}" is not a theme. Pick one of: {", ".join(THEMES)}.')
+        site["theme"] = "nebula"
+    try:
+        site["turn_minutes"] = float(site.get("turn_minutes", 6))
+    except (TypeError, ValueError):
+        problems.append(f'site.turn_minutes must be a number of minutes, not "{site.get("turn_minutes")}".')
+        site["turn_minutes"] = 6.0
     sectors = data.get("sectors") or [{"id": "all", "name": "Worlds"}]
     seen = set()
     for i, s in enumerate(sectors):
+        typos(f'Sector {i + 1}', s, SECTOR_KEYS, notes)
         s["id"] = slug(s.get("id") or s.get("name") or f"sector-{i + 1}")
         s.setdefault("name", s["id"].title())
         s.setdefault("color", PALETTE[i % len(PALETTE)])
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", s["color"]):
-            raise KitError(f'Sector "{s["name"]}": color must look like #6fd3ff.')
+            problems.append(f'Sector "{s["name"]}": color must look like #6fd3ff, not "{s["color"]}".')
+            s["color"] = PALETTE[i % len(PALETTE)]
         if s["id"] in seen:
-            raise KitError(f'Two sectors share the id "{s["id"]}".')
+            problems.append(f'Two sectors share the id "{s["id"]}".')
         seen.add(s["id"])
     sids = [s["id"] for s in sectors]
     ids = set()
     for i, w in enumerate(data["worlds"]):
+        if not isinstance(w, dict):
+            problems.append(f"World {i + 1} isn't an object: each world is {{ \"title\": ... }}.")
+            data["worlds"][i] = w = {"title": f"World {i + 1}"}
+        typos(f'World "{w.get("title") or i + 1}"', w, WORLD_KEYS, notes)
         if not w.get("title"):
-            raise KitError(f"World {i + 1} has no title.")
+            problems.append(f"World {i + 1} has no title.")
+            w["title"] = f"World {i + 1}"
         w["id"] = slug(w.get("id") or w["title"])
         if w["id"] in ids:
-            raise KitError(f'Two worlds share the id "{w["id"]}". Give one of them its own "id".')
+            problems.append(f'Two worlds share the id "{w["id"]}". Give one of them its own "id".')
         ids.add(w["id"])
         w["sector"] = slug(w.get("sector") or sids[0])
         if w["sector"] not in sids:
-            raise KitError(f'World "{w["title"]}": sector "{w["sector"]}" is not in "sectors" ({", ".join(sids)}).')
+            problems.append(f'World "{w["title"]}": sector "{w["sector"]}" is not in "sectors" ({", ".join(sids)}).')
+            w["sector"] = sids[0]
         p = dict(w.get("planet") or {})
         p["kind"] = p.get("kind") or ("gas" if w.get("cluster") else KINDS[zlib.crc32(w["id"].encode()) % (len(KINDS) - 1)])
         if p["kind"] not in KINDS:
-            raise KitError(f'World "{w["title"]}": planet kind "{p["kind"]}" is not one of {", ".join(KINDS)}.')
+            guess = difflib.get_close_matches(str(p["kind"]), KINDS, n=1)
+            problems.append(f'World "{w["title"]}": planet kind "{p["kind"]}" is not one of {", ".join(KINDS)}.'
+                            + (f' Did you mean "{guess[0]}"?' if guess else ""))
+            p["kind"] = "rock"
         p["seed"] = str(p.get("seed") or w["id"])
-        p["steps"] = int(p.get("steps") or 0)
+        try:
+            p["steps"] = int(p.get("steps") or 0)
+        except (TypeError, ValueError):
+            problems.append(f'World "{w["title"]}": planet steps must be 0, or a number from 3 to 12.')
+            p["steps"] = 0
         w["planet"] = p
         size = w.get("size", "medium")
         if w.get("cluster"):
@@ -174,12 +214,21 @@ def check(data):
         elif size in SIZES:
             w["px"] = SIZES[size]
         else:
-            raise KitError(f'World "{w["title"]}": size must be small, medium, large or a number of pixels (40 to 110).')
+            problems.append(f'World "{w["title"]}": size must be small, medium, large or a number of pixels (40 to 110).')
+            w["px"] = SIZES["medium"]
         for k in ("tagline", "description", "status", "image", "texture"):
             w.setdefault(k, "")
         w["features"] = list(w.get("features") or [])
         w["members"] = list(w.get("members") or [])
         w["links"] = list(w.get("links") or [])
+        for ln in w["links"]:
+            if not isinstance(ln, dict) or not ln.get("url"):
+                problems.append(f'World "{w["title"]}": each link needs a "url" (and a "label").')
+    if problems:
+        n = len(problems)
+        also = ("\nAlso worth a look:\n" + "\n".join(f"  - {t}" for t in notes)) if notes else ""
+        notes.clear()
+        raise KitError(f"{n} thing{'s' if n > 1 else ''} to fix in worlds.json:\n" + "\n".join(f"  {k + 1}. {t}" for k, t in enumerate(problems)) + also)
     return {"site": site, "sectors": sectors, "worlds": data["worlds"]}
 
 
@@ -423,8 +472,16 @@ def bundle_script():
 
 
 def build(src, out=None, quiet=False):
-    data = load(src)
+    notes = []
+    data = load(src, notes)
+    for n in notes:
+        if not quiet:
+            print(f"Note: {n}", file=sys.stderr)
     base = os.path.dirname(os.path.abspath(src))
+    missing = [f'World "{w["title"]}": {k} "{w[k]}" not found (looked in {base}).' for w in data["worlds"] for k in ("image", "texture")
+               if w[k] and not re.match(r"^[a-z]+://", w[k]) and not os.path.isfile(os.path.join(base, w[k]))]
+    if missing:
+        raise KitError(f"{len(missing)} image{'s' if len(missing) > 1 else ''} missing:\n" + "\n".join(f"  {k + 1}. {t}" for k, t in enumerate(missing)))
     out = os.path.abspath(out or os.path.join(base, "site"))
     if os.path.exists(out) and os.listdir(out) and not os.path.exists(os.path.join(out, ".starmap")):
         raise KitError(f"{out} has files in it that Star Map Kit didn't make. Pick an empty folder (or delete that one).")
@@ -518,6 +575,93 @@ def build(src, out=None, quiet=False):
     return out
 
 
+# ---- the editor ----------------------------------------------------------------------------------------------------
+def edit(path, port=8000, open_browser=True):
+    """Serves the World Editor (editor/ in this kit) on this computer only, with a tiny API so it can read and save
+    worlds.json and build the site. The built site is served at /site/ for a look."""
+    import functools
+    import http.server
+    import threading
+    import webbrowser
+    path = os.path.abspath(path)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(EXAMPLE, f, indent=2, ensure_ascii=False)
+        print(f"Wrote an example to {path}.")
+    out = os.path.join(os.path.dirname(path), "site")
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def reply(self, code, body, kind="application/json"):
+            data = body.encode("utf-8") if isinstance(body, str) else body
+            self.send_response(code)
+            self.send_header("Content-Type", kind + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Star-Map-Kit", os.path.basename(path))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def translate_path(self, url):
+            # /site/... is the built site; everything else is the kit (the editor and its assets)
+            clean = url.split("?", 1)[0].split("#", 1)[0]
+            if clean == "/site" or clean.startswith("/site/"):
+                rel = clean[len("/site"):].lstrip("/") or "index.html"
+                full = os.path.normpath(os.path.join(out, rel))
+                return full if full.startswith(out) else out
+            return super().translate_path(url)
+
+        def do_GET(self):
+            if self.path.split("?")[0] == "/":
+                self.send_response(302)
+                self.send_header("Location", "/editor/")
+                self.end_headers()
+                return
+            if self.path.split("?")[0] == "/api/worlds":
+                with open(path, encoding="utf-8") as f:
+                    return self.reply(200, f.read())
+            return super().do_GET()
+
+        def do_POST(self):
+            if self.headers.get("Origin") not in (None, f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+                return self.reply(403, json.dumps({"ok": False, "error": "Only the editor on this computer can save."}))
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.path == "/api/worlds":
+                try:
+                    data = json.loads(body.decode("utf-8"))
+                except ValueError as e:
+                    return self.reply(400, json.dumps({"ok": False, "problems": [f"Not valid JSON: {e}"]}))
+                with open(path, "w", encoding="utf-8", newline="\n") as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
+                    f.write("\n")
+                problems = []
+                try:
+                    check(json.loads(json.dumps(data)))
+                except KitError as e:
+                    problems = [ln.strip()[ln.strip().find(". ") + 2:] for ln in str(e).splitlines()[1:] if ln.strip() and not ln.strip().startswith("-")]
+                return self.reply(200, json.dumps({"ok": not problems, "problems": problems}))
+            if self.path == "/api/build":
+                try:
+                    build(path, out, quiet=True)
+                except KitError as e:
+                    return self.reply(200, json.dumps({"ok": False, "error": str(e)}))
+                return self.reply(200, json.dumps({"ok": True, "url": "/site/index.html", "out": out}))
+            return self.reply(404, json.dumps({"ok": False}))
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=HERE))
+    url = f"http://127.0.0.1:{port}/editor/"
+    print(f"Editing {path}\nOpen {url}  (Ctrl+C to stop)")
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="starmap.py", description="Turn worlds.json into a static site with a turning star map.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -530,6 +674,10 @@ def main(argv=None):
     sv.add_argument("site", nargs="?", default="site")
     sv.add_argument("--port", type=int, default=8000)
     sub.add_parser("themes", help="list the themes")
+    ed = sub.add_parser("edit", help="edit worlds.json with forms in your browser")
+    ed.add_argument("worlds", nargs="?", default="worlds.json")
+    ed.add_argument("--port", type=int, default=8000)
+    ed.add_argument("--no-browser", action="store_true", help="don't open a browser window")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "new":
@@ -542,6 +690,8 @@ def main(argv=None):
             print(f"Wrote {path}. Edit it, then: python starmap.py build \"{path}\"")
         elif a.cmd == "build":
             build(a.worlds, a.out)
+        elif a.cmd == "edit":
+            edit(a.worlds, a.port, not a.no_browser)
         elif a.cmd == "themes":
             for k, t in THEMES.items():
                 print(f"  {k:8} {t['label']}")

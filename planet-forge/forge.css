@@ -122,3 +122,4 @@ input[type="range"] { accent-color: var(--gold); }
   .ribbons { left: 16px; right: 8px; gap: 4px; }
   .ribbon { min-width: 0; flex: 1; padding: 8px 4px 20px; font-size: 12px; }
 }
+.sub-head { font: italic 400 18px var(--font-body); color: var(--ink); margin: 18px 0 8px; }

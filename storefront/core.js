@@ -4,6 +4,14 @@
 import { gutterPeriod } from "../walk-sheet/core.js";
 
 export const COVER = { w: 630, h: 500 };           // itch.io cover image size
+/** Cover sizes for different shops and posts. */
+export const COVER_SIZES = {
+  itch: { label: "itch.io cover · 630 × 500", w: 630, h: 500 },
+  social: { label: "Link card · 1200 × 630", w: 1200, h: 630 },
+  square: { label: "Square post · 1080 × 1080", w: 1080, h: 1080 },
+  wide: { label: "Wide banner · 1920 × 1080", w: 1920, h: 1080 },
+  card: { label: "Small card · 420 × 280", w: 420, h: 280 },
+};
 export const THEMES = {
   ember: { label: "Ember (dark)", bg: "#14121c", panel: "#1f1c2c", ink: "#f4ecdf", accent: "#ff8a3d", muted: "#a59fb4" },
   parchment: { label: "Parchment", bg: "#201816", panel: "#2c2220", ink: "#f6e9d2", accent: "#d6a04c", muted: "#b9a58a" },
@@ -52,7 +60,12 @@ export function groupPaths(paths) {
 /** The folder (or zip) name everything sits in, as a title: "Ancient_Greece_Myths" -> "Ancient Greece Myths". */
 export function packTitle(paths, fallback = "My Asset Pack") {
   const first = paths[0]?.split("/") ?? [];
-  return first.length > 1 ? prettyName(first[0]) : fallback;
+  return first.length > 1 && !isGenericName(first[0]) ? prettyName(first[0]) : fallback;
+}
+/** Folder names that say how the files were exported, not what the pack is: "32px", "png", "sprites", "export"... */
+export function isGenericName(s) {
+  const t = String(s).trim().toLowerCase().replace(/[_-]+/g, " ");
+  return /^(\d+\s*(px|x\d+)?|x?\d+x|\d+x\d+|png|pngs|gif|sprites?|sprite sheets?|sheets?|assets?|art|graphics|images?|img|export(ed)?|output|out|final|files?|pack|new folder( \(\d+\))?|untitled( folder)?|download(s)?|tiles?|textures?|res|resources|hd|sd|small|large|scaled|1x|2x|3x|4x)$/.test(t);
 }
 
 // ---- looking at one image ------------------------------------------------------------------------------------------
@@ -210,6 +223,32 @@ export function coverLayout(rows, { w = COVER.w, h = COVER.h, band = 120, pad = 
     });
   });
   return { places, band: { x: 0, y: h - band, w, h: band } };
+}
+
+/**
+ * The animated preview: every animation sheet's cell, side by side at one whole-number scale, as many rows as needed.
+ * cells: [{ w, h }] (frame size). Returns { width, height, places: [{ i, x, y, w, h, k }] }.
+ */
+export function gifLayout(cells, { width = 630, pad = 16, gap = 12, maxK = 6, maxH = 630 } = {}) {
+  if (!cells.length) return { width, height: 0, places: [] };
+  const big = Math.max(...cells.map((s) => Math.max(s.w, s.h)));
+  let k = Math.max(1, Math.min(maxK, Math.floor((width - pad * 2) / big)));
+  const fit = (kk) => {
+    const places = []; let x = pad, y = pad, rowH = 0;
+    cells.forEach((s, i) => {
+      const w = s.w * kk, h = s.h * kk;
+      if (x > pad && x + w > width - pad) { x = pad; y += rowH + gap; rowH = 0; }
+      places.push({ i, x, y, w, h, k: kk }); x += w + gap; rowH = Math.max(rowH, h);
+    });
+    return { width, height: y + rowH + pad, places };
+  };
+  let L = fit(k);
+  while (k > 1 && L.height > maxH) L = fit(--k);
+  // centre each row
+  const rows = new Map();
+  for (const p of L.places) (rows.get(p.y) || rows.set(p.y, []).get(p.y)).push(p);
+  for (const r of rows.values()) { const last = r[r.length - 1], shift = Math.floor((width - pad - (last.x + last.w)) / 2); for (const p of r) p.x += shift; }
+  return L;
 }
 
 /** Pages of a contact sheet: every sprite, small and labelled, split so no page is taller than maxH. */

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Map Kit · World Editor</title>
+<meta name="description" content="Edit a Star Map Kit worlds.json without touching the JSON: sectors, worlds, planets, links. Free, open source, runs in your browser.">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="bar">
+  <span class="brand">Star Map Kit <small>World Editor</small></span>
+  <span class="where" data-where>Example worlds</span>
+  <span class="spacer"></span>
+  <button data-new>New</button>
+  <label class="btn">Open worlds.json…<input type="file" accept=".json,application/json" data-open hidden></label>
+  <button class="go" data-save>Save worlds.json</button>
+  <button class="go" data-build hidden>Build the site</button>
+  <a class="btn" data-preview-site hidden target="_blank" rel="noopener">Open the site ↗</a>
+</header>
+
+<main class="deck">
+  <nav class="charts" aria-label="Worlds and sectors">
+    <button class="tab-site" data-pick-site aria-pressed="false">Site: title, theme, links</button>
+    <div data-sectors></div>
+    <button class="add" data-add-sector>+ Sector</button>
+  </nav>
+
+  <section class="form" data-form aria-live="polite"></section>
+
+  <aside class="scope" aria-label="Preview and problems">
+    <figure class="viewport">
+      <canvas width="160" height="160" data-planet aria-label="Planet preview"></canvas>
+      <figcaption data-planet-cap>Pick a world to see its planet.</figcaption>
+    </figure>
+    <label class="spin"><input type="checkbox" data-spin> Turn slowly</label>
+    <h2>Checks <span class="count" data-count></span></h2>
+    <ol class="problems" data-problems></ol>
+    <p class="fine" data-mode-note></p>
+  </aside>
+</main>
+<p class="toast" data-toast role="status" hidden></p>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

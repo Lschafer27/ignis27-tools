@@ -397,7 +397,7 @@ export function choreStreak(chart, todayStr) {
 export const COLOURS = [["", "No colour", "#9aa0ad"], ["work", "Work", "#4f86d9"], ["family", "Family", "#e07a4f"], ["health", "Health", "#4fae6a"],
   ["fun", "Fun", "#a865d6"], ["bills", "Bills", "#d4a20f"], ["school", "School", "#2fa8a8"]];
 export const colourHex = (id) => (COLOURS.find((c) => c[0] === (id || "")) || COLOURS[0])[2];
-export const REPEATS = ["none", "weekly", "monthly", "yearly"];
+export const REPEATS = ["none", "daily", "weekly", "monthly", "yearly"];
 export const newEvent = (title, date, time = "") => newRecord("ev", title, { date, time, endDate: "", repeat: "none", notes: "", color: "", remind: -1, uidRef: "" });
 /** How many extra days each occurrence lasts (0 = one day; at most 60). */
 export const spanDays = (e) => (!e.endDate || !e.date ? 0 : Math.max(0, Math.min(60, daysBetween(e.date, e.endDate))));
@@ -406,6 +406,7 @@ export function startsOn(e, day) {
   if (!e.date || day < e.date) return false;
   const s = new Date(P(e.date)), t = new Date(P(day));
   switch (e.repeat) {
+    case "daily": return true;
     case "weekly": return daysBetween(e.date, day) % 7 === 0;
     case "monthly": return t.getUTCDate() === s.getUTCDate();
     case "yearly": return t.getUTCDate() === s.getUTCDate() && t.getUTCMonth() === s.getUTCMonth();
@@ -487,7 +488,7 @@ export function parseIcs(text) {
     else if (name === "DTSTART") start = icsWhen(head, value);
     else if (name === "DTEND") end = icsWhen(head, value);
     else if (name === "RRULE") {
-      const m = /FREQ=(WEEKLY|MONTHLY|YEARLY)/i.exec(value);
+      const m = /FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/i.exec(value);
       if (m && !/INTERVAL=([2-9]|\d\d)/i.test(value)) cur.repeat = m[1].toLowerCase();
     }
   }
@@ -566,17 +567,31 @@ export function noteHtml(line) {
 export function calc(expr) {
   const s = String(expr ?? "").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, ".").replace(/\s/g, "");
   if (!s) return { error: "Type a sum, like 12*3+4" };
-  let i = 0;
+  let i = 0, pct = false;   // pct: the last term was a bare "N%", so "+ 10%" means "plus ten percent of it"
+  const startsAtom = (c) => c !== undefined && /[\d.(]/.test(c);
   const atom = () => {
     if (s[i] === "(") { i++; const v = sum(); if (s[i] !== ")") throw new Error("A bracket isn't closed"); i++; return v; }
     const st = i; while (i < s.length && /[\d.]/.test(s[i])) i++;
+    if (st < i && /[eE]/.test(s[i]) && /^[+-]?\d/.test(s.slice(i + 1))) { i++; if (/[+-]/.test(s[i])) i++; while (/\d/.test(s[i] ?? "")) i++; }   // 1e3
     if (st === i) throw new Error(i < s.length ? `Unexpected '${s[i]}'` : "The sum ends too early");
     const v = Number(s.slice(st, i)); if (Number.isNaN(v)) throw new Error(`'${s.slice(st, i)}' isn't a number`); return v;
   };
   const unary = () => (s[i] === "-" ? (i++, -unary()) : s[i] === "+" ? (i++, unary()) : atom());
-  const power = () => { const b = unary(); if (s[i] === "^") { i++; return Math.pow(b, power()); } return b; };
-  const term = () => { let v = power(); while ("*/%".includes(s[i]) && i < s.length) { const op = s[i++], r = power(); v = op === "*" ? v * r : op === "/" ? v / r : v % r; } return v; };
-  const sum = () => { let v = term(); while ((s[i] === "+" || s[i] === "-") && i < s.length) { const op = s[i++], r = term(); v = op === "+" ? v + r : v - r; } return v; };
+  // "10%" (a % with no number after it) is a percentage; "7 % 3" is the remainder
+  const postfix = () => { let v = unary(); while (s[i] === "%" && !startsAtom(s[i + 1])) { i++; v /= 100; pct = true; } return v; };
+  const power = () => { const b = postfix(); if (s[i] === "^") { i++; return Math.pow(b, power()); } return b; };
+  const term = () => {
+    pct = false;
+    let v = power(), only = true;
+    while ("*/%".includes(s[i]) && i < s.length) { only = false; const op = s[i++], r = power(); v = op === "*" ? v * r : op === "/" ? v / r : v % r; }
+    pct = pct && only;
+    return v;
+  };
+  const sum = () => {
+    let v = term();
+    while ((s[i] === "+" || s[i] === "-") && i < s.length) { const op = s[i++], r = term(), part = pct ? v * r : r; v = op === "+" ? v + part : v - part; }
+    return v;
+  };
   try {
     const value = sum();
     if (i !== s.length) return { error: `I don't understand '${s.slice(i)}'` };
@@ -621,51 +636,118 @@ export function quickGrocery(s) {
   const { qty, unit: u, name } = splitLine(s);
   return { kind: "grocery", title: blank(name) ? s : name, qty, unit: u };
 }
+/** Whether "1/2" means 1 February (day first) or 2 January: day first everywhere but the US-style locales. */
+const dayFirstDefault = () => { try { return !/^(en-US|en-PH|es-US|en-CA)\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale); } catch { return true; } };
+const REPEAT_WORDS = /\b(?:every\s*(day|week|month|year)|(daily|weekly|monthly|yearly|annually))\b/i;
+const REPEAT_OF = { day: "daily", daily: "daily", week: "weekly", weekly: "weekly", month: "monthly", monthly: "monthly", year: "yearly", yearly: "yearly", annually: "yearly" };
+const NUM_DATE = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/;
+const NTH = /\b(?:on\s+)?the\s+(\d{1,2})(?:st|nd|rd|th)\b/i;
+const BARE_AT = /\bat\s+(\d{1,2})\b(?![:.\/]|\s*(?:am|pm|h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?)\b)/i;
+const WEEKDAY = /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi;
+const REMIND = /^(?:remind me|reminder)\s*(?:to|about|that|:)?\s+/i;
+
+/** The first date on or after today with this day (and month, if given) that exists. */
+function nextDate(now, dd, mo = 0, year = 0) {
+  const t = today(now);
+  const ok = (y, m) => m >= 1 && m <= 12 && dd >= 1 && dd <= daysInMonth(y, m);
+  if (year) return ok(year, mo) ? `${year}-${pad(mo)}-${pad(dd)}` : null;
+  // a month given: this year or next; no month: this month or one of the next few (the 31st skips short months)
+  const tries = mo ? [[now.getFullYear(), mo], [now.getFullYear() + 1, mo]]
+    : [0, 1, 2, 3].map((k) => { const m0 = now.getMonth() + k; return [now.getFullYear() + Math.floor(m0 / 12), (m0 % 12) + 1]; });
+  for (const [y, m] of tries) if (ok(y, m)) { const c = `${y}-${pad(m)}-${pad(dd)}`; if (c >= t) return c; }
+  return null;
+}
+
 /** One line typed in the Run box. "buy ..." / "+..." = shopping, "note: ..." = note, "timer ..." = timer; otherwise a
- *  duration means a timer and a day or clock time means an event. Plain words -> kind "none" (just search). */
-export function quickParse(input, now = new Date()) {
-  const s = String(input ?? "").trim(), none = { kind: "none", title: s };
+ *  duration means a timer and a day or clock time means an event. "remind me to ..." sets a reminder; "every week",
+ *  "daily", "mon wed fri" make it repeat; "25/12" and "the 1st" are dates. Plain words -> kind "none" (just search).
+ *  opts.dayFirst: read "1/2" as 1 February (default: from the browser's locale). */
+export function quickParse(input, now = new Date(), opts = {}) {
+  let s = String(input ?? "").trim();
+  const none = { kind: "none", title: s };
   if (!s) return none;
-  const low = s.toLowerCase();
+  let low = s.toLowerCase();
   if (low.startsWith("note:") || low.startsWith("n:")) return { kind: "note", title: s.slice(s.indexOf(":") + 1).trim() };
   if (low.startsWith("buy ") || low.startsWith("+")) return quickGrocery(s.slice(low.startsWith("+") ? 1 : 4).trim());
+  let remind = -1;
+  const rm = REMIND.exec(s);
+  if (rm && s.length > rm[0].length) { s = s.slice(rm[0].length); low = s.toLowerCase(); remind = 0; }
   const forced = low.startsWith("timer"), dm = DUR.exec(s);
-  if (forced || (dm && !hasDay(low, now))) {
+  if (forced || (dm && !hasDay(low, now) && !/\bevery\b|\bdaily\b|\bweekly\b/.test(low))) {
     let secs = 0, rest = forced ? s.slice(5).trim() : s;
     if (dm) {
       const v = Number(dm[1].replace(",", ".")), u = dm[2].toLowerCase();
       secs = Math.round(u.startsWith("h") ? v * 3600 : u.startsWith("s") ? v : v * 60);
-      rest = rest.replace(DUR, "").trim();
+      rest = rest.replace(DUR, " ").trim();
     } else if (forced) {
       const bare = /^(\d+(?:[.,]\d+)?)\b/.exec(rest);
       if (bare) { secs = Math.round(Number(bare[1].replace(",", ".")) * 60); rest = rest.slice(bare[0].length).trim(); }
     }
-    rest = rest.replace(/^(for|of)\s+|\s+(timer)$/i, "").trim();
+    // "pick up kids in 20 minutes", "in 10 min to stretch", "tea for 4 min"
+    rest = rest.replace(/\s+/g, " ").replace(/^(?:in|after|for|of)\s+/i, "").replace(/\s+(?:in|after|for|timer)$/i, "").replace(/^to\s+/i, "").trim();
     if (secs > 0 && secs <= 86400) return { kind: "timer", seconds: secs, title: rest };
     if (forced) return none;
   }
-  const cm = CLOCK.exec(s); let date = hasDay(low, now);
-  if (date || cm) {
+  // repeats
+  let repeat = "none", text = s;
+  const rp = REPEAT_WORDS.exec(text);
+  if (rp) { repeat = REPEAT_OF[(rp[1] || rp[2]).toLowerCase()]; text = text.replace(REPEAT_WORDS, " "); }
+  if (/\bevery\s+(?:other\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)/i.test(text)) { repeat = "weekly"; text = text.replace(/\bevery\s+/i, " "); }
+  // dates: several weekdays, 25/12, "the 1st", or the usual words
+  const t = today(now);
+  const wd = [...new Set([...text.matchAll(WEEKDAY)].map((m) => DAYS_LC.findIndex((d) => d.startsWith(m[1].toLowerCase().slice(0, 3)))))];
+  let dates = [];
+  if (wd.length > 1) {
+    dates = wd.map((i) => addDays(t, (i - dow(t) + 7) % 7)).sort();
+    if (repeat === "none") repeat = "weekly";
+  }
+  let date = dates[0] || null;
+  const nd = NUM_DATE.exec(text);
+  if (!date && nd) {
+    let a = +nd[1], b = +nd[2];
+    const dayFirst = a > 12 ? true : b > 12 ? false : opts.dayFirst ?? dayFirstDefault();
+    const dd = dayFirst ? a : b, mo = dayFirst ? b : a, yr = nd[3] ? (nd[3].length === 2 ? 2000 + +nd[3] : +nd[3]) : 0;
+    date = nextDate(now, dd, mo, yr);
+    if (!date) return none;
+    text = text.replace(NUM_DATE, " ");
+  }
+  const nth = NTH.exec(text);
+  if (!date && nth) { date = nextDate(now, +nth[1]); text = text.replace(NTH, " "); }
+  if (!date) date = hasDay(text.toLowerCase(), now);
+  // the time: "9:30", "8pm", or a bare "at 5" (1-6 read as afternoon, 7-11 as morning)
+  const cm = CLOCK.exec(text), ba = !cm && BARE_AT.exec(text);
+  if (date || cm || ba || repeat !== "none") {
     let time = "";
-    if (cm) {
+    if (cm || ba) {
       let h, mi = 0;
-      if (cm[1] !== undefined) { h = +cm[1]; if (cm[2] !== undefined) mi = +cm[2]; const ap = cm[3].toLowerCase(); if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0; }
+      if (ba) { h = +ba[1]; if (h >= 1 && h <= 6) h += 12; }
+      else if (cm[1] !== undefined) { h = +cm[1]; if (cm[2] !== undefined) mi = +cm[2]; const ap = cm[3].toLowerCase(); if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0; }
       else { h = +cm[4]; mi = +cm[5]; }
       if (h > 23 || mi > 59) return none;
       time = `${pad(h)}:${pad(mi)}`;
-      if (!date) { const t = today(now), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi); date = at < now ? addDays(t, 1) : t; }
+      if (!date) { const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi); date = at < now ? addDays(t, 1) : t; }
+      text = text.replace(cm ? CLOCK : BARE_AT, " ");
     }
-    let title = stripDay(cm ? s.replace(CLOCK, " ") : s);
-    title = title.replace(/\s+(at|on)\s*$|^\s*(at|on)\s+/gi, "").replace(/\s+/g, " ").trim();
+    if (!date) date = t;
+    let title = stripDay(text).replace(/\b(?:and|&)\b(?=\s*(?:,|$))/gi, " ");
+    title = title.replace(/[,]/g, " ").replace(/\s+/g, " ").trim().replace(/\s+(at|on|every)$|^(at|on)\s+/gi, "").replace(/\s+(at|on)$/i, "").trim();
     if (!title) return none;
-    return { kind: "event", title: title[0].toUpperCase() + title.slice(1), date, time };
+    const q = { kind: "event", title: title[0].toUpperCase() + title.slice(1), date, time };
+    if (repeat !== "none") q.repeat = repeat;
+    if (remind >= 0) q.remind = remind;
+    if (dates.length > 1) q.dates = dates;
+    return q;
   }
   return none;
 }
 export function describeQuick(q) {
   switch (q.kind) {
     case "grocery": return `Add "${q.qty ? q.qty + (q.unit ? " " + q.unit : "") + " " : ""}${q.title}" to the shopping list`;
-    case "event": return `Add "${q.title}" to the calendar on ${shortDate(q.date)}${q.time ? " at " + q.time : ""}`;
+    case "event": {
+      const when = (q.dates || [q.date]).map(shortDate).join(", ");
+      const rep = { daily: ", every day", weekly: ", every week", monthly: ", every month", yearly: ", every year" }[q.repeat] || "";
+      return `Add "${q.title}" to the calendar on ${when}${q.time ? " at " + q.time : ""}${rep}${q.remind >= 0 ? ", with a reminder" : ""}`;
+    }
     case "timer": return `Start a ${q.seconds % 60 === 0 ? q.seconds / 60 + " min" : q.seconds + " s"} timer${q.title ? ` "${q.title}"` : ""}`;
     case "note": return `Save a quick note "${q.title}"`;
     default: return "";

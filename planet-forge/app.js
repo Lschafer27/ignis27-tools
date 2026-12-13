@@ -1,5 +1,5 @@
 // Planet Forge: the page. All planet work is in core.js. MIT licence, Ignis27 Studios.
-import { KINDS, RAMP_LABELS, COLOR_LABELS, SPRITE_DEFAULTS, hasSea, resolve, makeSurface, heightImage, cloudImage, renderSphere,
+import { KINDS, RAMP_LABELS, COLOR_LABELS, SPRITE_DEFAULTS, hasSea, resolve, makeSurface, heightImage, cloudImage, normalImage, renderSphere,
   spinFrames, buildSheet, sheetJson, scaleImage, encodeGif, importNotes, hexRgb } from "./core.js";
 import { makeZip } from "../shared/zip.js";
 
@@ -30,7 +30,7 @@ function kindDefaults() {
 }
 const fmt = { detail: (v) => `${(+v).toFixed(2)}×`, sea: (v) => Math.round(v * 100) + "%", clouds: (v) => Math.round(v * 100) + "%",
   caps: (v) => Math.round(v * 100) + "%", craters: (v) => v, spots: (v) => v, hue: (v) => `${v > 0 ? "+" : ""}${v}°`,
-  tilt: (v) => `${v}°`, light: (v) => `${v}°`, ambient: (v) => Math.round(v * 100) + "%", glow: (v) => Math.round(v * 100) + "%" };
+  tilt: (v) => `${v}°`, ring: (v) => (+v ? Math.round(v * 100) + "%" : "none"), ringOpen: (v) => `${v}°`, moons: (v) => (+v ? v : "none"), light: (v) => `${v}°`, ambient: (v) => Math.round(v * 100) + "%", glow: (v) => Math.round(v * 100) + "%" };
 function showControls() {
   $("[data-kind]").value = st.o.kind;
   $("[data-seed]").value = st.o.seed;
@@ -92,7 +92,7 @@ $$("[data-o]").forEach((el) => el.addEventListener("input", () => {
 }));
 $$("[data-s]").forEach((el) => el.addEventListener("input", () => {
   const k = el.dataset.s;
-  st.s[k] = el.type === "checkbox" ? el.checked : Number(el.value);
+  st.s[k] = el.type === "checkbox" ? el.checked : el.type === "color" ? el.value : Number(el.value);
   if (k === "frames") st.s.frames = Math.max(4, Math.min(240, st.s.frames || 48));
   const out = $(`[data-out-s="${k}"]`); if (out) out.textContent = fmt[k](st.s[k]);
   if (k === "size") regen(); else respin();
@@ -196,6 +196,7 @@ $("[data-save-zip]").addEventListener("click", async () => {
     const files = [
       { name: `${name}.png`, bytes: await pngBytes(t) },
       { name: `${name}-height.png`, bytes: await pngBytes(heightImage(t)) },
+      { name: `${name}-normal.png`, bytes: await pngBytes(normalImage(t)) },
     ];
     const clouds = cloudImage(t);
     if (clouds) files.push({ name: `${name}-clouds.png`, bytes: await pngBytes(clouds) });

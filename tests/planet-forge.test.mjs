@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, makeSurface, renderSphere, spinFrames, buildSheet, sheetJson, encodeGif, medianCut, hueShift, rampLut,
+import { KINDS, normalImage, makeSurface, renderSphere, spinFrames, buildSheet, sheetJson, encodeGif, medianCut, hueShift, rampLut,
   heightImage, cloudImage, resolve, scaleImage } from "../planet-forge/core.js";
 
 const small = (o = {}) => makeSurface({ width: 128, height: 64, ...o });
@@ -156,4 +156,25 @@ test("GIF with many colours is quantised and still decodes", () => {
   const g = readGif(bytes);
   assert.equal(g.frames.length, 4);
   for (const f of g.frames) { assert.equal(f.idx.length, 96 * 96); assert.equal(f.transp, -1); }
+});
+
+// ---- audit 2026-12-12: rings, moons, normal map ----
+test("rings and moons fit inside the sprite and the spin still loops", () => {
+  const s = makeSurface({ kind: "gas", seed: "ringed", width: 128, height: 64 });
+  const plain = renderSphere(s, { size: 64 }), ringed = renderSphere(s, { size: 64, ring: 0.6, moons: 2 });
+  const solid = (img) => { let n = 0; for (let i = 3; i < img.data.length; i += 4) if (img.data[i] > 200) n++; return n; };
+  assert.ok(solid(ringed) > 0 && solid(ringed) < solid(plain), "the planet shrinks to make room");
+  // nothing touches the sprite's edge
+  for (let i = 0; i < 64; i++) for (const k of [i * 4 + 3, (63 * 64 + i) * 4 + 3, (i * 64) * 4 + 3, (i * 64 + 63) * 4 + 3]) assert.ok(ringed.data[k] < 40);
+  const f = spinFrames(s, 8, { size: 48, moons: 1 }), again = renderSphere(s, { size: 48, moons: 1, rot: 1 });
+  assert.deepEqual([...f[0].data], [...again.data]);
+});
+
+test("the normal map points up on flat ground and wraps east-west", () => {
+  const flat = { width: 8, height: 4, heights: new Float32Array(32).fill(0.5) };
+  const n = normalImage(flat);
+  assert.deepEqual([...n.data.slice(0, 4)], [128, 128, 255, 255]);
+  const ramp = { width: 8, height: 4, heights: Float32Array.from({ length: 32 }, (_, k) => (k % 8) / 8) };
+  const m = normalImage(ramp);
+  assert.ok(m.data[4] < 128, "facing away from the rise");
 });

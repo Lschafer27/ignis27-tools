@@ -11,14 +11,17 @@ button that explains it.
 | Recipes | Ingredients kept as written; change the servings and every amount scales ("1 1/2 cups" x2 = "3 cups"). Tick ingredients and send them to a list. Steps that mention minutes get a timer button. Markdown and print. |
 | Meals | Recipes on a week. One button puts the whole week's shopping on a list with amounts combined (2 onions + 1 onion, chopped = 3 onions), skipping what the pantry has; running it again updates its own lines instead of doubling them. |
 | Chores | People with colours, chores on chosen days, every week or every few weeks, for one person or taking turns. Click to tick; the streak counts days where everything due was done. Print a blank chart for the fridge. |
-| Calendar | Month and agenda views. Events can be all day or timed, span several days, repeat weekly, monthly or yearly (the 31st skips short months), have a colour and a reminder. Import and export `.ics`. |
+| Calendar | Month and agenda views. Events can be all day or timed, span several days, repeat daily, weekly, monthly or yearly (the 31st skips short months), have a colour and a reminder. Import and export `.ics`. |
 | Timers | Kitchen timers that survive a reload, with repeat and snooze. Focus sessions with short and long breaks, a day streak and the last week's minutes. |
 | Notes | `[ ] milk` is a checklist line you can tick in Read view; `# heading`, `**bold**`, `_italic_`. Unticked items (or bullets) go to a shopping list. |
-| Calculator | `+ − × ÷ % ^` and brackets, with a tape of answers to reuse. |
+| Calculator | `+ − × ÷ ^`, brackets and `1e3`, with a tape of answers to reuse. `10%` is 0.1 and `50 + 10%` is 55; `7 % 3` is the remainder. |
 | Settings | Wallpaper, alarm sound and volume, browser notifications, motion, backups. |
 
 **Ctrl+K** (or the Run box on the taskbar) searches everything and understands quick adds: `buy milk 2l` or `+eggs`,
 `dentist tue 9:30`, `call mum at 8pm`, `party on 3 jan`, `tea 4 min`, `timer 10 pasta`, `note: ring the plumber`.
+It also understands repeats and reminders: `gym every mon and thu 7am`, `bins every tuesday`, `water plants daily`,
+`remind me to call the bank friday at 2`, `rent on the 1st monthly`, `stretch in 10 min`. Dates like `3/1` follow
+your browser's order (day first or month first).
 
 ## Your data
 

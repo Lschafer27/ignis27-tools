@@ -29,18 +29,20 @@
     </div>
     <figure class="pane">
       <canvas data-cover width="630" height="500"></canvas>
-      <figcaption>Cover · 630 × 500 · click the sign above to change the words</figcaption>
+      <figcaption data-cover-cap>Cover · 630 × 500 · click the sign above to change the words</figcaption>
     </figure>
     <div class="sill">
       <button class="till" data-save-zip>Download page art <small>ZIP</small></button>
       <button class="hang" data-save-cover>Cover only <small>PNG</small></button>
+      <button class="hang" data-save-gif title="The animation sheets, playing">Animated <small>GIF</small></button>
     </div>
+    <p class="sill-note" data-gif-note></p>
   </section>
 
   <section class="shelving" aria-label="Shelves">
     <header class="shelf-head">
       <h2>On the shelves</h2>
-      <p>One shelf per group. Untick to leave it out; <b>Cover</b> picks up to 4 rows for the window. Sheets show their first frame: set a frame size if one isn't found.</p>
+      <p>One shelf per group. Untick to leave it out; <b>Cover</b> picks up to 4 rows for the window. <b>Click a sprite</b> to pin it to the cover (pinned ones go in instead of an even spread). Sheets show their first frame: set a frame size if one isn't found.</p>
     </header>
     <ol class="groups" data-groups></ol>
   </section>
@@ -49,6 +51,9 @@
     <h2>Today's look</h2>
     <label class="cf"><span>Theme</span><select data-theme></select></label>
     <label class="cf"><span>Font</span><select data-font></select></label>
+    <label class="cf"><span>Cover size</span><select data-size></select></label>
+    <div class="cf art-row"><span>Backdrop</span><label class="chalk-btn">Image…<input type="file" accept="image/*" data-bg hidden></label><button class="chalk-btn" data-bg-clear hidden>Clear</button></div>
+    <div class="cf art-row"><span>Logo</span><label class="chalk-btn">Image…<input type="file" accept="image/*" data-logo hidden></label><button class="chalk-btn" data-logo-clear hidden>Clear</button></div>
     <label class="cf"><span>Sheet width</span><select data-width><option value="960">960 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
     <label class="cf"><span>Per preview</span><select data-per><option value="24">up to 24</option><option value="48" selected>up to 48</option><option value="96">up to 96</option><option value="0">all</option></select></label>
     <label class="ck"><input type="checkbox" checked data-labels> Name under each sprite</label>

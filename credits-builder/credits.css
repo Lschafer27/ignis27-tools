@@ -125,3 +125,21 @@ body.dragging .frame { box-shadow: 0 0 0 2px var(--accent), inset 0 0 80px #000;
 .card .nm { color: #2b2622; font: 700 16px var(--serif); }
 .keys .title-in { width: 150px; }
 .lamp { white-space: nowrap; }
+dialog.manual { border: 0; border-radius: 10px; padding: 0; width: min(460px, 94vw); background: #f7f1e3; color: #2b2622; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+dialog.manual::backdrop { background: rgba(8, 8, 10, .7); }
+.manual form { padding: 20px 22px; display: grid; gap: 9px; }
+.manual h2 { margin: 0; font: 700 19px var(--serif); }
+.manual p { margin: 0; font-size: 13px; color: #5b5348; }
+.manual label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.manual input, .manual select, .manual textarea { font: 13px var(--font-body); padding: 6px 8px; border: 1px solid #cbbf9f; border-radius: 4px; background: #fffdf6; color: #2b2622; }
+.manual-keys { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px !important; }
+.link-btn { background: none; border: 0; padding: 0; color: #a3341f; text-decoration: underline; cursor: pointer; font: inherit; }
+dialog.manual { border: 0; border-radius: 10px; padding: 0; width: min(460px, 94vw); background: #f7f1e3; color: #2b2622; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+dialog.manual::backdrop { background: rgba(8, 8, 10, .7); }
+.manual form { padding: 20px 22px; display: grid; gap: 9px; }
+.manual h2 { margin: 0; font: 700 19px var(--serif); }
+.manual p { margin: 0; font-size: 13px; color: #5b5348; }
+.manual label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.manual input, .manual select, .manual textarea { font: 13px var(--font-body); padding: 6px 8px; border: 1px solid #cbbf9f; border-radius: 4px; background: #fffdf6; color: #2b2622; }
+.manual-keys { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px !important; }
+.link-btn { background: none; border: 0; padding: 0; color: #a3341f; text-decoration: underline; cursor: pointer; font: inherit; }

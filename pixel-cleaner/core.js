@@ -91,8 +91,52 @@ export function detectGrid(img) {
   // pixel art is nearly always square: if one axis is unsure, borrow the other's size
   if (X.conf < GRID_MIN && Y.conf >= GRID_MIN) Object.assign(X, period(col, Y.s));
   if (Y.conf < GRID_MIN && X.conf >= GRID_MIN) Object.assign(Y, period(row, X.s));
-  return { sx: X.s, ox: X.o, sy: Y.s, oy: Y.o, conf: Math.min(X.conf, Y.conf) };
+  let agreed = false;
+  if (Math.min(X.conf, Y.conf) < GRID_MIN) {
+    // Blurred or JPEG-soft art: neither axis is sure, but if both found the same size (or one a whole multiple of the
+    // other), two independent guesses agreeing is evidence too. Use the smaller size on both axes.
+    const s = Math.min(X.s, Y.s), r = Math.max(X.s, Y.s) / s, k = Math.round(r);
+    if (s >= 2 && k >= 1 && k <= 8 && Math.abs(r - k) / k < 0.015) {
+      Object.assign(X, period(col, s)); Object.assign(Y, period(row, s));
+      // and the cells must really be flat: colour spread inside the cells has to be well below the spread inside
+      // cells shifted half a cell (noise and paintings come out about even)
+      const flat = cellSpread(img, s, X.o, Y.o) / Math.max(1e-6, cellSpread(img, s, X.o + s / 2, Y.o + s / 2));
+      agreed = Math.min(X.conf, Y.conf) >= GRID_AGREE && flat <= GRID_FLAT;
+    }
+  }
+  return { sx: X.s, ox: X.o, sy: Y.s, oy: Y.o, conf: Math.min(X.conf, Y.conf), agreed };
 }
+
+/** Mean colour variance inside the cells of a grid (opaque pixels only). */
+function cellSpread(img, s, ox, oy) {
+  const { w, h, d } = img;
+  const cx = Math.ceil(w / s) + 2, cy = Math.ceil(h / s) + 2, n = cx * cy;
+  const sum = new Float64Array(n * 3), sq = new Float64Array(n), cnt = new Uint32Array(n);
+  ox %= s; oy %= s;
+  for (let y = 0; y < h; y++) {
+    const ty = Math.floor((y - oy) / s) + 1;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (d[i + 3] < 128) continue;
+      const c = ty * cx + Math.floor((x - ox) / s) + 1;
+      sum[c * 3] += d[i]; sum[c * 3 + 1] += d[i + 1]; sum[c * 3 + 2] += d[i + 2];
+      sq[c] += d[i] * d[i] + d[i + 1] * d[i + 1] + d[i + 2] * d[i + 2]; cnt[c]++;
+    }
+  }
+  let v = 0, m = 0;
+  for (let c = 0; c < n; c++) {
+    if (cnt[c] < 2) continue;
+    const k = cnt[c];
+    v += sq[c] - (sum[c * 3] ** 2 + sum[c * 3 + 1] ** 2 + sum[c * 3 + 2] ** 2) / k; m += k;
+  }
+  return m ? v / m : 0;
+}
+
+/** The lower bar for a grid both axes found on their own (see detectGrid). */
+export const GRID_AGREE = 0.15;
+export const GRID_FLAT = 0.7;   // calibrated: soft real grids 0.36-0.40, noise and paintings 0.99-1.00
+/** True when detectGrid's answer is good enough to use. */
+export const gridOk = (g) => g.sx >= 2 && Math.abs(g.sx / g.sy - 1) < 0.15 && (g.conf >= GRID_MIN || g.agreed);
 
 function period(sig, only) {
   const n = sig.length;
@@ -124,6 +168,8 @@ function period(sig, only) {
     results.push({ s: Math.round(s * 100) / 100, o: bestO, conf: best });
   }
   const top = results.reduce((a, b) => (b.conf > a.conf ? b : a));
+  const sorted = results.map((r) => r.conf).sort((a, b) => a - b);
+  top.median = sorted[sorted.length >> 1];
   return { ...top };
 }
 
@@ -309,6 +355,19 @@ export function outline(img, [r, g, b]) {
   return out;
 }
 
+/** True when most of the sprite's edge pixels (opaque, touching transparency or the canvas edge) are already dark. */
+export function hasOutline(img, share = 0.6) {
+  const { w, h, d } = img;
+  const a = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  let edge = 0, dark = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!a(x, y) || (a(x + 1, y) && a(x - 1, y) && a(x, y + 1) && a(x, y - 1))) continue;
+    const i = (y * w + x) * 4; edge++;
+    if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 70) dark++;
+  }
+  return edge >= 8 && dark / edge >= share;
+}
+
 /** The colours actually used, most common first. */
 export function usedColours(img) {
   const t = new Map();
@@ -339,15 +398,17 @@ export function clean(img, o) {
   let grid = null, target;
   if (o.size === "auto") {
     const g = detectGrid(src);
-    if (g.conf >= GRID_MIN && g.sx >= 2) {
+    if (gridOk(g)) {
       grid = g; target = g;
-      notes.push(`Found a ${g.sx}×${g.sy} px grid (match ${Math.round(g.conf * 100)}%).`);
+      notes.push(g.conf >= GRID_MIN ? `Found a ${g.sx}×${g.sy} px grid (match ${Math.round(g.conf * 100)}%).`
+        : `Found a soft ${g.sx}×${g.sy} px grid (the source is blurry): check the grid lines over the original.`);
     } else {
       target = { width: o.width };
-      notes.push(`No clear pixel grid, so it was scaled to ${o.width} px wide instead.`);
+      notes.push(`No clear pixel grid, so it was scaled to ${o.width} px wide instead. If the result looks smeared, measure one`
+        + ` "pixel" in the original and set Output size > Each cell is N source px; the grid lines show the fit.`);
     }
   } else if (o.size === "cell") {
-    grid = { sx: o.cell, ox: 0, sy: o.cell, oy: 0 }; target = grid;
+    grid = { sx: o.cell, ox: o.ox || 0, sy: o.cell, oy: o.oy || 0 }; target = grid;
   } else {
     target = { width: o.width };
   }
@@ -356,6 +417,7 @@ export function clean(img, o) {
   if (o.despeckle) out = despeckle(out);
   if (o.specks) out = dropSpecks(out, 0.15);
   if (o.trim) out = trim(out);
-  if (o.outline) out = outline(out, o.outlineColour || [26, 20, 32]);
+  if (o.outline && hasOutline(out)) notes.push("It already has a dark outline, so no second one was added.");
+  else if (o.outline) out = outline(out, o.outlineColour || [26, 20, 32]);
   return { out, grid, palette: usedColours(out), notes };
 }

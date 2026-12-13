@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classify, findCreator, prettyName, isLicenceFile, buildCredits, analysePack } from "../credits-builder/core.js";
+import { classify, findCreator, prettyName, isLicenceFile, buildCredits, analysePack, manualPack } from "../credits-builder/core.js";
 import { makeZip } from "../shared/zip.js";
 import { listZip, readZipEntry } from "../shared/unzip.js";
 
@@ -106,4 +106,51 @@ test("GPL's own 'noncommercially' wording is not a non-commercial licence", () =
 test("'Pack by Name' title line gives the creator", () => {
   assert.equal(findCreator("Forest Tiles by Ana Ruiz\nhttps://anaruiz.itch.io").name, "Ana Ruiz");
   assert.equal(findCreator("UI Pack by Kenney (www.kenney.nl)").name, "Kenney");
+});
+
+// ---- wordings from real packs (audit 2026-12-12) ----
+test("'free or paid projects' and 'personal or commercial games' allow commercial use", () => {
+  assert.equal(classify("License is free with attribution.\nYou CAN use these assets in your own free or paid projects.").commercial, "yes");
+  assert.equal(classify("The recipient may use, modify, and include the supplied PNG sprites in personal or commercial games and other interactive projects.").commercial, "yes");
+  assert.equal(classify("Use the assets in your projects: games, apps, free or commercial.").commercial, "yes");
+  assert.equal(classify("Free for personal use only. Commercial use is not allowed.").commercial, "no");
+});
+
+test("'Credit (\"Art by X\") is appreciated but not required' is optional credit", () => {
+  assert.equal(classify('Credit ("Art by PixLog") is appreciated but not required.').credit, "optional");
+});
+
+test("creators from real licence wording", () => {
+  assert.equal(findCreator('Attribution to "thUg-inc" is required.\nContact:\nthug-inc.itch.io').name, "thUg-inc");
+  assert.equal(findCreator("Contact\n itch.io: stars-in-a-box.itch.io").link, "https://stars-in-a-box.itch.io");
+  assert.equal(findCreator("Copyright (c) 2022, WeirdoOnTheBus (someone@example.com),\nThe fonts can be bundled, produced by adding to them").name, "WeirdoOnTheBus");
+  assert.equal(findCreator("Artist license\nYou may use these brushes for sale. Morrowbench reserves the right to distribute them.").name, "Morrowbench");
+  // a bundle lists each font's maker as "X by Y"; the store link names the bundle's maker
+  assert.equal(findCreator("# Nb Pixel Font Bundle\nhttps://nimblebeastscollective.itch.io/x\n- AtariGames by Kieran\n- Beanstalk by MistressEllipsis").name, "nimblebeastscollective");
+});
+
+test("download names: 'Pack by Creator', version tails and CamelCase", () => {
+  const p = analysePack("Aztek Pixel Font by thUg-inc", []);
+  assert.equal(p.name, "Aztek Pixel Font"); assert.equal(p.creator, "thUg-inc"); assert.equal(p.kind, "Fonts");
+  assert.equal(prettyName("NbPixelFontBundle_v1_0"), "Nb Pixel Font Bundle");
+});
+
+test("pack type from file names, and credits grouped by type", () => {
+  const art = analysePack("Forest", [{ path: "LICENSE.txt", text: "CC0" }], ["a.png", "b.png", "LICENSE.txt"]);
+  const tune = analysePack("Loops", [{ path: "LICENSE.txt", text: "Made by Tobias Lind. CC BY 4.0" }], ["x.ogg", "y.wav"]);
+  assert.equal(art.kind, "Art"); assert.equal(tune.kind, "Music and sound");
+  const { md } = buildCredits([art, tune], { byType: true });
+  assert.ok(md.indexOf("## Art") < md.indexOf("## Music and sound"));
+  assert.match(md, /### Tobias Lind/);
+});
+
+test("packs added by hand read their licence line and carry a note", () => {
+  const p = manualPack({ name: "Night Rain loop", creator: "Sam", licence: "CC BY 4.0", kind: "Music and sound", note: "title music" });
+  assert.equal(p.licence, "CC BY 4.0"); assert.equal(p.credit, "required"); assert.equal(p.commercial, "yes"); assert.ok(p.manual);
+  assert.match(buildCredits([p]).txt, /Night Rain loop \(CC BY 4\.0\): title music/);
+});
+
+test("packs with no creator go last, under 'Other assets'", () => {
+  const { md } = buildCredits([{ name: "Mystery", include: true, credit: "unknown" }, { name: "Tiles", creator: "Ana", include: true, credit: "optional" }]);
+  assert.ok(md.indexOf("## Ana") < md.indexOf("## Other assets"));
 });

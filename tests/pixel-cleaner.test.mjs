@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GRID_MIN, makeImage, detectGrid, medianCut, downscale, cutOut, despeckle, outline, trim, clean } from "../pixel-cleaner/core.js";
+import { GRID_MIN, gridOk, hasOutline, makeImage, detectGrid, medianCut, downscale, cutOut, despeckle, outline, trim, clean } from "../pixel-cleaner/core.js";
 
 // a small deterministic "sprite": 12x9 cells of 5 colours
 const PAL = [[20, 24, 40], [200, 60, 50], [240, 200, 90], [60, 150, 90], [90, 110, 220]];
@@ -99,4 +99,54 @@ test("clean runs the whole AI-sprite preset", () => {
   assert.ok(r.grid);
   assert.ok(r.out.w >= 14 && r.out.w <= 16, `w ${r.out.w}`);
   assert.ok(r.palette.length <= 9);
+});
+
+/** A 3-tap box blur, like a soft upscale or a JPEG. */
+function blur(img, passes = 2) {
+  const { w, h } = img;
+  for (let p = 0; p < passes; p++) {
+    const src = img.d.slice();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
+      let sum = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy;
+        if (X >= 0 && Y >= 0 && X < w && Y < h) { sum += src[(Y * w + X) * 4 + k]; n++; }
+      }
+      img.d[(y * w + x) * 4 + k] = sum / n;
+    }
+  }
+  return img;
+}
+
+test("a blurred upscale still gives a usable grid", () => {
+  const g = detectGrid(blur(upscale(sprite(24, 20), 24, 20, 7.6, 2, 20), 3));
+  assert.ok(gridOk(g), JSON.stringify(g));
+  assert.ok(Math.abs(g.sx - 7.6) < 0.2 && Math.abs(g.sy - 7.6) < 0.2, JSON.stringify(g));
+});
+
+test("a grid that is far from square is not used", () => {
+  assert.equal(gridOk({ sx: 13, sy: 2.9, conf: 0.9 }), false);
+  assert.equal(gridOk({ sx: 8, sy: 8, conf: 0.2, agreed: true }), true);
+});
+
+test("cell mode takes a shift, and the no-grid note says what to do", () => {
+  const img = upscale(sprite(), 12, 9, 8, 3);
+  const r = clean(img, { removeBg: false, size: "cell", cell: 8, ox: 3, oy: 3, colours: 5, cover: 0.5 });
+  assert.equal(r.out.w, 13); assert.equal(r.grid.ox, 3);
+  const n = new Uint8ClampedArray(64 * 64 * 4); let s = 3;
+  for (let i = 0; i < n.length; i++) { s = (s * 1103515245 + 12345) >>> 0; n[i] = i % 4 === 3 ? 255 : s >>> 24; }
+  const noisy = clean({ w: 64, h: 64, d: n }, { removeBg: false, size: "auto", width: 16, colours: 8, cover: 0.5 });
+  assert.match(noisy.notes.join(" "), /Each cell is N source px/);
+});
+
+test("an outline is not added twice", () => {
+  const img = makeImage(10, 10);
+  for (let y = 1; y < 9; y++) for (let x = 1; x < 9; x++) {
+    const i = (y * 10 + x) * 4, rim = x === 1 || y === 1 || x === 8 || y === 8;
+    img.d.set(rim ? [20, 16, 28, 255] : [220, 90, 60, 255], i);
+  }
+  assert.ok(hasOutline(img));
+  const r = clean(img, { removeBg: false, size: "cell", cell: 1, colours: 4, cover: 0.5, outline: true });
+  assert.equal(r.out.w, 10);
+  assert.match(r.notes.join(" "), /already has a dark outline/);
 });

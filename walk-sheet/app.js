@@ -1,5 +1,5 @@
 // Walk Sheet Studio: the page. All sheet work is in core.js. MIT licence, Ignis27 Studios.
-import { DIRS, LAYOUTS, grid, frameRect, usedCols, guessFrame, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes } from "./core.js";
+import { DIRS, LAYOUTS, grid, frameRect, usedCols, guessFrame, guessRows, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes } from "./core.js";
 import { demoSheet } from "./demo.js";
 import { makeZip } from "../shared/zip.js";
 
@@ -36,12 +36,20 @@ function load(img, name, preset) {
   Object.assign(st.g, { fw: g.fw, fh: g.fh, ox: 0, oy: 0, gx: 0, gy: 0 });
   $("[data-why]").textContent = g.why;
   regrid(true);
-  st.assign = preset?.assign ? { ...preset.assign } : defaultAssign();
+  st.assign = preset?.assign ? { ...preset.assign } : rowsGuess();
   $("[data-name]").value = st.name;
   $("[data-empty]").hidden = true; $("[data-work]").hidden = false;
   $$("[data-need]").forEach((e) => (e.hidden = false));
   const info = $("[data-sheet-info]"); info.hidden = false; info.textContent = `${name} · ${img.width}×${img.height}`;
   showGrid(); rows(); update();
+}
+/** Rows from the sheet itself when a mirror pair gives the side views away; else the chosen layout's order. */
+function rowsGuess() {
+  const g = guessRows(st.img, gr), why = $("[data-why]");
+  why.textContent = why.textContent.replace(/\. (Rows|Check).*$/, "");
+  if (g) { why.textContent += `. Rows: ${g.why}; check left and right in the preview.`; return g.assign; }
+  why.textContent += ". Check which way each row faces below.";
+  return defaultAssign();
 }
 function defaultAssign() {
   // the chosen layout's order, as far as the sheet has rows
@@ -84,7 +92,7 @@ $("[data-guess]").addEventListener("click", () => {
   const g = guessFrame(st.img);
   Object.assign(st.g, { fw: g.fw, fh: g.fh, ox: 0, oy: 0, gx: 0, gy: 0 });
   $("[data-why]").textContent = g.why;
-  regrid(true); st.assign = defaultAssign(); showGrid(); rows(); update();
+  regrid(true); st.assign = rowsGuess(); showGrid(); rows(); update();
 });
 
 /** One line per source row: a small animated preview and the direction it faces. */

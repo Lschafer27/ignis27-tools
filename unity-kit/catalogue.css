@@ -14,7 +14,7 @@
 
 /* Layout: a library card catalogue. A walnut lintel with a brass name plate; categories are drawers in a cabinet,
    pages are index cards in a tray, and the open card sits on a desk above a small picture of the game's wiki window. */
-body.wbe { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; color: var(--text);
+body.wbe { height: auto; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; color: var(--text);
   background-color: #1d2c25;
   background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 26px), radial-gradient(1200px 700px at 50% 0%, #29402f, #17231d); }
 
@@ -179,6 +179,11 @@ body.dragging .room { outline: 3px dashed #ecd08a; outline-offset: 6px; }
   .codes-desk { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
+  body.wbe { overflow-x: hidden; }
+  .notes-list { width: min(420px, calc(100vw - 36px)); }
+  .g-cols { grid-template-columns: 1fr; }
+  .g-bar { flex-wrap: wrap; }
+  .g-bar span { flex-basis: 100%; }
   .room { grid-template-columns: 1fr; }
   .card-grid { grid-template-columns: 1fr; }
 }

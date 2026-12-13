@@ -265,7 +265,7 @@ export function makeSurface(opts) {
       data[k * 4] = out[0]; data[k * 4 + 1] = out[1]; data[k * 4 + 2] = out[2]; data[k * 4 + 3] = 255;
     }
   }
-  return { width: W, height: H, data, heights, clouds, atmo: o.colors.atmo, kind: o.kind };
+  return { width: W, height: H, data, heights, clouds, atmo: o.colors.atmo, kind: o.kind, seed: o.seed };
 }
 
 /** The height map as a grey image (white = high): a bump or displacement map for 3D spheres. */
@@ -282,9 +282,82 @@ export function cloudImage(s) {
   return { width: s.width, height: s.height, data };
 }
 
+/** How far rings and moons reach, in planet radii (1 = just the planet). The planet shrinks inside the sprite to fit. */
+export function spriteExtent(o) {
+  let e = 1;
+  if (o.ring > 0) e = Math.max(e, ringRadii(o)[1]);
+  if (o.moons > 0) for (const m of moonList(o)) e = Math.max(e, m.orbit + m.r);
+  return e;
+}
+/** Inner and outer ring radius, in planet radii. */
+const ringRadii = (o) => [1.25, 1.35 + 0.9 * o.ring];
+/** Up to three small moons: orbit (planet radii), size, where on the orbit they start, and their grey. */
+function moonList(o) {
+  const r = rng(String(o.seed ?? "moons") + "/moons"), out = [];
+  const n = Math.max(0, Math.min(3, o.moons | 0));
+  for (let i = 0; i < n; i++) out.push({ orbit: 1.45 + i * 0.32 + r() * 0.12, r: 0.12 + r() * 0.08, phase: r(), tone: 150 + r() * 70, warm: r() * 30 });
+  return out;
+}
+
+/**
+ * Rings and moons over a planet already drawn in `data`. Both sit in the planet's equator plane, which the axial
+ * tilt turns and `ringOpen` (degrees) tips toward the viewer; the near half passes in front of the planet, the far half
+ * behind it. Moons go once round per spin, so a spin sheet still loops.
+ */
+function addRingsAndMoons(data, S, c, R, o, lx, ly, lz) {
+  const tilt = (o.tilt * Math.PI) / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
+  const so = Math.max(0.08, Math.sin(((o.ringOpen ?? 18) * Math.PI) / 180));
+  const [rin, rout] = ringRadii(o), ringRgb = hexRgb(o.ringColor || "#d9c7a0");
+  const bands = rng(String(o.seed ?? "ring") + "/ring"), ring = [];
+  for (let i = 0; i < 24; i++) ring.push({ light: 0.7 + bands() * 0.45, alpha: bands() < 0.16 ? 0 : 0.55 + bands() * 0.45 });
+  const moons = o.moons > 0 ? moonList(o).map((m) => {
+    const a = 2 * Math.PI * (o.rot + m.phase), mx = Math.cos(a) * m.orbit, my = Math.sin(a) * m.orbit * so;
+    return { ...m, x: mx * ct - my * st, y: mx * st + my * ct, front: Math.sin(a) < 0 };
+  }) : [];
+  const steps = o.shadeSteps;
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const sx = (px + 0.5 - c) / R, sy = (c - (py + 0.5)) / R, k = (py * S + px) * 4;
+    const onPlanet = sx * sx + sy * sy <= 1;
+    let col = null, a = 0;
+    if (o.ring > 0) {
+      const ax = sx * ct + sy * st, ay = -sx * st + sy * ct, rr = Math.hypot(ax, ay / so);
+      if (rr >= rin && rr <= rout && (ay < 0 || !onPlanet)) {
+        const b = ring[Math.min(ring.length - 1, Math.floor(((rr - rin) / (rout - rin)) * ring.length))];
+        // the planet's shadow falls across the far side of the ring
+        const shadow = ay > 0 && sx * lx + sy * ly < -0.2 ? 0.45 : 1;
+        col = ringRgb.map((v) => v * b.light * shadow); a = b.alpha;
+      }
+    }
+    for (const m of moons) {
+      const dx = (sx - m.x) / m.r, dy = (sy - m.y) / m.r, d2 = dx * dx + dy * dy;
+      if (d2 > 1 || (!m.front && onPlanet)) continue;
+      let lit = Math.max(0, dx * lx + dy * ly + Math.sqrt(1 - d2) * lz);
+      if (steps > 0) lit = Math.round(lit * steps) / steps;
+      const sh = (o.ambient ?? 0.12) + (1 - (o.ambient ?? 0.12)) * lit;
+      col = [m.tone + m.warm, m.tone + m.warm * 0.5, m.tone].map((v) => v * sh); a = 1;
+    }
+    if (!col || a <= 0) continue;
+    const under = data[k + 3] / 255, out = Math.min(1, a + under * (1 - a));
+    for (let j = 0; j < 3; j++) data[k + j] = (col[j] * a + data[k + j] * under * (1 - a)) / out;
+    data[k + 3] = out * 255;
+  }
+}
+
+/** A tangent-space normal map from the height map (OpenGL style, green up, as Unity and Godot expect). */
+export function normalImage(s, strength = 3) {
+  const { width: W, height: H, heights: h } = s, data = new Uint8ClampedArray(W * H * 4);
+  const at = (i, j) => h[Math.max(0, Math.min(H - 1, j)) * W + ((i + W) % W)];   // wraps east-west, clamps at the poles
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dx = (at(i + 1, j) - at(i - 1, j)) * strength * (W / 256), dy = (at(i, j - 1) - at(i, j + 1)) * strength * (H / 128);
+    const n = Math.hypot(dx, dy, 1), k = (j * W + i) * 4;
+    data[k] = (-dx / n * 0.5 + 0.5) * 255; data[k + 1] = (-dy / n * 0.5 + 0.5) * 255; data[k + 2] = (1 / n * 0.5 + 0.5) * 255; data[k + 3] = 255;
+  }
+  return { width: W, height: H, data };
+}
+
 // ---- the planet as a sprite --------------------------------------------------------------------------------------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-export const SPRITE_DEFAULTS = { size: 64, rot: 0, tilt: 15, light: 135, ambient: 0.12, shadeSteps: 4, dither: true, glow: 0.5 };
+export const SPRITE_DEFAULTS = { size: 64, rot: 0, tilt: 15, light: 135, ambient: 0.12, shadeSteps: 4, dither: true, glow: 0.5, ring: 0, ringOpen: 18, ringColor: "#d9c7a0", moons: 0 };
 
 /**
  * Draws the planet as a lit disc, turned `rot` of a full turn (0..1). Pixels are sampled, never blended, so the
@@ -292,7 +365,7 @@ export const SPRITE_DEFAULTS = { size: 64, rot: 0, tilt: 15, light: 135, ambient
  */
 export function renderSphere(surface, opts = {}) {
   const o = { ...SPRITE_DEFAULTS, ...opts }, S = o.size | 0, W = surface.width, H = surface.height, src = surface.data;
-  const data = new Uint8ClampedArray(S * S * 4), c = S / 2, R = o.glow > 0 ? c - 1 : c;
+  const data = new Uint8ClampedArray(S * S * 4), c = S / 2, R = (o.glow > 0 ? c - 1 : c) / spriteExtent({ ...o, seed: o.seed ?? surface.seed });
   const tilt = (o.tilt * Math.PI) / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
   const la = (o.light * Math.PI) / 180;
   let lx = Math.cos(la), ly = Math.sin(la), lz = 0.65;
@@ -326,6 +399,7 @@ export function renderSphere(surface, opts = {}) {
     for (let j = 0; j < 3; j++) data[k + j] = src[t + j] * b * (1 - rim) + atmo[j] * rim;
     data[k + 3] = 255;
   }
+  if (o.ring > 0 || o.moons > 0) addRingsAndMoons(data, S, c, R, { ...o, seed: o.seed ?? surface.seed }, lx, ly, lz);
   return { width: S, height: S, data };
 }
 
@@ -478,7 +552,8 @@ Kind: ${KINDS[o.kind].label} · seed "${o.seed}" (same settings + seed = the sam
 
 FILES
   ${name}.png            surface texture, ${o.width}x${o.height}, equirectangular. Wraps left/right with no seam.
-  ${name}-height.png     height map (white = high), same layout: bump or displacement map.${o.clouds > 0 ? `
+  ${name}-height.png     height map (white = high), same layout: bump or displacement map.
+  ${name}-normal.png     normal map from the heights (OpenGL style, green up): set it as the material's normal map.${o.clouds > 0 ? `
   ${name}-clouds.png     cloud layer on its own (white + alpha), for a second, slightly bigger sphere.` : ""}
   ${name}-spin.png       ${sheet.frames} frames of ${sheet.frameW}x${sheet.frameH}, ${sheet.cols} per row: one full turn, loops.
   ${name}-spin.json      frame rectangles (TexturePacker "hash" style) + a "spin" animation at ${fps} fps.

@@ -5,7 +5,9 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const STORE = "ignis.wbe.book";
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-let book = load() ?? emptyBook();
+// first visit: open the sample book, like every Ignis27 tool; after that, whatever was last open
+const firstVisit = localStorage.getItem(STORE) === null;
+let book = load() ?? (firstVisit ? clone(DEMO) : emptyBook());
 let cat = null, cur = -1, query = "";
 let previewCat = null, previewCur = -1;
 
@@ -158,6 +160,8 @@ $("[data-save]").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([bookJson(book)], { type: "application/json" })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const untitled = book.entries.filter((e) => !e.title.trim() && (e.body.trim() || e.tags?.length || e.icon)).length;
+  if (untitled) { toast(`Saved ${name}, but ${untitled} card${untitled === 1 ? " has" : "s have"} no title and ${untitled === 1 ? "was" : "were"} left out: give ${untitled === 1 ? "it" : "them"} a title and save again.`); return; }
   toast(`Saved ${name}. Put it in Assets/Resources/Wiki/ and set GameWiki.Book = "${name.replace(/\.json$/, "")}".`);
 });
 

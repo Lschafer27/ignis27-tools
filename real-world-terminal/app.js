@@ -881,7 +881,19 @@ function doQuick(q) {
     const br = brain(), had = new Set(S.lists.map((l) => l.id)); let name = "";
     undoable(`Added ${q.title} to the list.`, () => { const l = targetList(); C.addEntry(l, q.title, q.qty, q.unit, br.category(q.title)); C.touch(l); ui.shopping.list = l.id; ui.shopping.view = "list"; name = l.title; });
     toastEl.querySelector("span").textContent = `Added ${q.title} to "${name}"${had.has(ui.shopping.list) ? "" : " (a new list)"}.`;
-  } else if (q.kind === "event") undoable(`Added "${q.title}" on ${C.shortDate(q.date)}${q.time ? " at " + q.time : ""}.`, () => { const e = C.newEvent(q.title, q.date, q.time); S.events.push(e); Object.assign(ui.calendar, { sel: q.date, ym: q.date.slice(0, 7), edit: null }); });
+  } else if (q.kind === "event") {
+    const when = (q.dates || [q.date]).map(C.shortDate).join(", ");
+    const rep = { daily: ", every day", weekly: ", every week", monthly: ", every month", yearly: ", every year" }[q.repeat] || "";
+    undoable(`Added "${q.title}" on ${when}${q.time ? " at " + q.time : ""}${rep}.`, () => {
+      for (const d of q.dates || [q.date]) {
+        const e = C.newEvent(q.title, d, q.time);
+        if (q.repeat && q.repeat !== "none") e.repeat = q.repeat;
+        if (q.remind >= 0) e.remind = q.remind;
+        S.events.push(e);
+      }
+      Object.assign(ui.calendar, { sel: q.date, ym: q.date.slice(0, 7), edit: null });
+    });
+  }
   else if (q.kind === "timer") { C.startTimer(C.addTimer(S.timers, q.title || "Timer", q.seconds)); commit(); toast(`${C.clock(q.seconds)} timer started.`); }
   else if (q.kind === "note") undoable("Saved a quick note.", () => { const n = C.newRecord("note", q.title, { text: "", pinned: false }); S.notes.push(n); ui.notes.id = n.id; });
 }

@@ -94,6 +94,14 @@
         <option value="0">Smooth</option><option value="2">2 bands</option><option value="3">3 bands</option><option value="4">4 bands</option><option value="6">6 bands</option></select></label>
       <label class="check"><input type="checkbox" data-s="dither"> Dither the band edges</label>
       <label class="field"><span>Atmosphere glow <output data-out-s="glow"></output></span><input type="range" min="0" max="1" step="0.05" data-s="glow"></label>
+      <h3 class="sub-head">Rings and moons</h3>
+      <label class="field"><span>Rings <output data-out-s="ring"></output></span><input type="range" min="0" max="1" step="0.05" data-s="ring"></label>
+      <div class="pair">
+        <label class="field"><span>Ring tip <output data-out-s="ringOpen"></output></span><input type="range" min="5" max="45" step="1" data-s="ringOpen"></label>
+        <label class="field"><span>Ring colour</span><input type="color" data-s="ringColor"></label>
+      </div>
+      <label class="field"><span>Moons <output data-out-s="moons"></output></span><input type="range" min="0" max="3" step="1" data-s="moons"></label>
+      <p class="note">Rings and moons make the planet smaller inside the sprite, so pick a bigger size to keep detail. Moons go round once per spin, so the sheet still loops.</p>
     </div>
     <div class="leaf" data-leaf="export" hidden>
       <h2>To Take Away</h2>
@@ -111,7 +119,7 @@
         <button class="brass" data-save="gif">GIF</button>
       </div>
       <p class="note" data-busy aria-live="polite"></p>
-      <p class="note">The ZIP holds the texture, height map, cloud layer, sprite sheet + frame data, GIF, settings and Unity / Godot import notes.</p>
+      <p class="note">The ZIP holds the texture, height map, normal map, cloud layer (when there are clouds), sprite sheet + frame data, GIF, settings and Unity / Godot import notes.</p>
     </div>
     <footer class="colophon">
       <p>Free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>, grown from the generator behind the studio's star map.

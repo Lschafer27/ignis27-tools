@@ -74,6 +74,82 @@ export function gutterPeriod(occ) {
   return d.every((v) => Math.abs(v - med) <= Math.max(1, med * 0.08)) ? med : 0;
 }
 
+/**
+ * Like gutterPeriod, but forgiving: hand-placed frames drift a few pixels (spacings of 62-65 px on a 64 px grid), so the
+ * median spacing is snapped to the size that divides the sheet into whole frames, and accepted when every frame start
+ * sits within a fifth of a frame of that grid. Returns 0 when there is no such grid.
+ */
+export function snapPeriod(occ) {
+  const len = occ.length, starts = [];
+  for (let i = 0; i < len; i++) if (occ[i] && (i === 0 || !occ[i - 1])) starts.push(i);
+  if (starts.length < 2) return 0;
+  const d = [];
+  for (let i = 1; i < starts.length; i++) d.push(starts[i] - starts[i - 1]);
+  d.sort((a, b) => a - b);
+  const med = d[d.length >> 1], n = Math.round(len / med);
+  if (n < 2 || len % n) return 0;
+  const p = len / n;
+  if (Math.abs(p - med) / p > 0.12 || starts.length > n) return 0;
+  return starts.every((s) => { const k = (s - starts[0]) / p; return Math.abs(k - Math.round(k)) <= 0.2; }) ? p : 0;
+}
+
+/** The sprite's bounding box in a frame, or null if it is empty. */
+function box(f) {
+  let x0 = f.width, y0 = f.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++)
+    if (f.data[(y * f.width + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+
+/** How different frame A is from frame B flipped left-right, with the two sprites lined up by their bounding boxes (0 = mirror twins). */
+export function mirrorDiff(A, B) {
+  const a = box(A), b = box(B);
+  if (!a || !b) return 1;
+  let d = 0, n = 0;
+  for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) {
+    const bx = b.x1 - (x - a.x0), by = y - a.y0 + b.y0;
+    const ia = (y * A.width + x) * 4, ib = (by * B.width + bx) * 4;
+    const oa = A.data[ia + 3] >= 128, ob = bx >= 0 && by >= 0 && bx < B.width && by < B.height && B.data[ib + 3] >= 128;
+    if (!oa && !ob) continue;
+    n++;
+    d += oa !== ob ? 1 : (Math.abs(A.data[ia] - B.data[ib]) + Math.abs(A.data[ia + 1] - B.data[ib + 1]) + Math.abs(A.data[ia + 2] - B.data[ib + 2])) / 765;
+  }
+  return n ? d / n : 1;
+}
+
+/**
+ * Which rows face which way, for a 4-row sheet. The two side views are mirror images of each other, and nothing else on
+ * the sheet is, so the pair of rows that mirror best are left and right. Which of them is left, and which of the other
+ * two rows is down, can't be read reliably from pixels, so the usual conventions fill that in:
+ * side rows 2+3 -> down, up, left, right; 1+2 -> down, left, right, up (RPG Maker); 1+3 -> up, left, down, right (LPC);
+ * 0+1 -> left, right, down, up. Returns { assign: { down: row, ... }, why } or null when no pair stands out.
+ */
+export function guessRows(img, gr) {
+  if (gr.rows !== 4 || gr.cols < 1) return null;
+  const F = [0, 1, 2, 3].map((r) => frame(img, gr, r, 0));
+  const pairs = [];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) pairs.push({ i, j, d: mirrorDiff(F[i], F[j]) });
+  pairs.sort((p, q) => p.d - q.d);
+  const [best, next] = pairs;
+  if (best.d > 0.2 || next.d < best.d * 2) return null;
+  // side views are profiles, lopsided on their own; two symmetric front views would "mirror" each other too
+  const self = (f) => mirrorDiff(f, f);
+  if (Math.min(self(F[best.i]), self(F[best.j])) < Math.max(0.05, best.d * 2)) return null;
+  const ORDERS = { "2,3": ["down", "up", "left", "right"], "1,2": ["down", "left", "right", "up"], "1,3": ["up", "left", "down", "right"],
+    "0,1": ["left", "right", "down", "up"], "0,2": ["left", "down", "right", "up"], "0,3": ["left", "down", "up", "right"] };
+  const order = ORDERS[`${best.i},${best.j}`], assign = {};
+  order.forEach((d, r) => (assign[d] = r));
+  return { assign, why: `rows ${best.i + 1} and ${best.j + 1} are mirror images, so they are the side views` };
+}
+
+/** The frame side, from the other side's size: the same size if it divides the sheet, else the closest whole division. */
+function pickSide(len, other) {
+  if (len % other === 0) return other;
+  let best = 0;
+  for (let n = 1; n <= 16; n++) if (len % n === 0 && len / n >= 8 && (!best || Math.abs(len / n - other) < Math.abs(best - other))) best = len / n;
+  return best;
+}
+
 const COMMON = [[3, 4], [4, 4], [6, 4], [8, 4], [9, 4], [12, 4], [4, 8], [3, 8], [6, 8], [8, 8], [4, 1], [6, 1], [8, 1]];
 
 /**
@@ -86,9 +162,16 @@ export function guessFrame(img) {
   for (let y = 0; y < img.height; y++)
     for (let x = 0; x < img.width; x++)
       if (img.data[(y * img.width + x) * 4 + 3] >= 8) { colOcc[x] = true; rowOcc[y] = true; }
-  const px = gutterPeriod(colOcc), py = gutterPeriod(rowOcc);
-  if (px >= 8 && py >= 8 && img.width % px === 0 && img.height % py === 0)
-    return { fw: px, fh: py, why: "from the empty space between frames" };
+  // an exact, even spacing first; else one that drifts a little, snapped to a size that divides the sheet
+  const period = (occ, len) => { const g = gutterPeriod(occ); return g && len % g === 0 ? g : snapPeriod(occ); };
+  const px = period(colOcc, img.width), py = period(rowOcc, img.height);
+  if (px >= 8 && py >= 8) return { fw: px, fh: py, why: "from the empty space between frames" };
+  // only one way is clear (a single row, or ragged rows): trust it and look for the other among whole divisions
+  const sx = px >= 8 ? px : 0, sy = py >= 8 ? py : 0;
+  if (sx || sy) {
+    const fw = sx || pickSide(img.width, sy), fh = sy || pickSide(img.height, sx);
+    if (fw && fh) return { fw, fh, why: "from the empty space between frames" };
+  }
   let best = null;
   for (const [c, r] of COMMON) {
     if (img.width % c || img.height % r) continue;

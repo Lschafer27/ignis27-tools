@@ -44,6 +44,7 @@
       <label class="key primary">Open folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
       <label class="key">Add zips…<input type="file" accept=".zip" multiple data-zips hidden></label>
       <button class="key" data-demo>Samples</button>
+      <button class="key" data-manual-open title="Music from a website, a friend's sprites, anything without a licence file">+ By hand</button>
     </div>
   </div>
   <div class="knobs">
@@ -51,6 +52,7 @@
     <div class="keys">
       <input class="title-in" type="text" value="Credits" data-title aria-label="Heading">
       <label class="lamp" title="List packs that don't ask for credit too"><input type="checkbox" checked data-optional><span></span>Thank all</label>
+      <label class="lamp" title="Put creators under Art, Fonts, Music and sound... headings"><input type="checkbox" data-bytype><span></span>By type</label>
     </div>
   </div>
   <div class="knobs">
@@ -70,6 +72,19 @@
   <p class="fine">Nothing is uploaded. Each card quotes the sentence behind its verdict; this isn't legal advice, so read the licence when a pack matters.
     <a href="https://github.com/Lschafer27/ignis27-tools">Source</a></p>
 </footer>
+<dialog class="manual" data-manual aria-label="Add a pack by hand">
+  <form method="dialog" data-manual-form>
+    <h2>Add a pack by hand</h2>
+    <p>For anything without a licence file: music from a website, a font from a friend, your own commissioned art.</p>
+    <label><span>Name</span><input type="text" name="name" required placeholder="e.g. Night Rain loop"></label>
+    <label><span>Made by</span><input type="text" name="creator" placeholder="who to credit"></label>
+    <label><span>Link</span><input type="text" name="link" placeholder="https://..."></label>
+    <label><span>Type</span><select name="kind" data-kinds></select></label>
+    <label><span>Licence or terms</span><textarea name="licence" rows="3" placeholder="Paste the licence line from the page, e.g. CC BY 4.0, or 'free for commercial use, credit required'"></textarea></label>
+    <label><span>Credit</span><select name="credit"><option value="required">Required</option><option value="asked">Asked</option><option value="optional">Optional</option></select></label>
+    <p class="manual-keys"><button class="key" value="cancel" formnovalidate>Cancel</button> <button class="key primary" value="add">Add card</button></p>
+  </form>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

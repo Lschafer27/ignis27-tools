@@ -111,7 +111,7 @@ test("mistakes are explained in plain words", { skip }, () => {
   fails({ worlds: [{ title: "A", size: "huge" }] }, /size must be small, medium, large/);
   fails({ worlds: [{ title: "A", sector: "x" }] }, /sector "x" is not in/);
   fails({ site: { theme: "neon" }, worlds: [{ title: "A" }] }, /not a theme/);
-  fails({ worlds: [{ title: "A", image: "missing.png" }] }, /Image not found/);
+  fails({ worlds: [{ title: "A", image: "missing.png" }] }, /image "missing.png" not found/);
 });
 
 test("build never overwrites a folder it didn't make", { skip }, () => {
@@ -125,4 +125,14 @@ test("build never overwrites a folder it didn't make", { skip }, () => {
   assert.equal(readFileSync(join(dir, "mine", "keep.txt"), "utf8"), "important");
   assert.equal(kit("build", join(dir, "worlds.json")).status, 0);
   assert.equal(kit("build", join(dir, "worlds.json")).status, 0, "rebuilding its own folder is fine");
+});
+
+test("every mistake is listed at once, and likely typos get a guess", { skip }, () => {
+  const dir = tmp(), f = join(dir, "worlds.json");
+  writeFileSync(f, JSON.stringify({ site: { theme: "neon", tittle: "x" }, worlds: [{ title: "A", planet: { kind: "deset" } }, { title: "B", size: "huge" }] }));
+  const r = kit("build", f, "-o", join(dir, "out"));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /3 things to fix/);
+  assert.match(r.stderr, /Did you mean "desert"/);
+  assert.match(r.stderr, /"tittle" is not a field the kit reads \(did you mean "title"\?\)/);
 });

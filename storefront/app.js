@@ -1,16 +1,18 @@
 // Storefront Maker: the page. Layout and words are in core.js; this file reads the pack and paints. MIT licence, Ignis27 Studios.
-import { THEMES, FONTS, COVER, isImagePath, prettyName, groupPaths, packTitle, detectFrames, showBox, gridGuess, spread,
+import { THEMES, FONTS, COVER_SIZES, gifLayout, isImagePath, prettyName, groupPaths, packTitle, detectFrames, showBox, gridGuess, spread,
   gridLayout, coverLayout, contactPages, subtitle, listingText } from "./core.js";
 import { demoPack } from "./demo.js";
 import { listZip, readZipEntry } from "../shared/unzip.js";
 import { makeZip } from "../shared/zip.js";
+import { encodeGif } from "../planet-forge/core.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const MAX_FILES = 3000, MAX_SIDE = 8192;
 
 let recs = [], groups = [];        // recs: { path, name, src (canvas), w, h, box, auto }
-const st = { theme: "ember", font: "serif", width: 1280, per: 48, labels: true, panels: true };
+const st = { theme: "ember", font: "serif", width: 1280, per: 48, labels: true, panels: true, size: "itch", bg: null, logo: null };
+const pins = new Set();            // rec indexes pinned to the cover by hand
 
 // ---- reading -----------------------------------------------------------------------------------------------------
 function dataOf(src) {
@@ -45,12 +47,14 @@ async function loadPack(items, note) {
   start(out.filter(Boolean), note, skipped + out.filter((r) => !r).length);
 }
 function start(list, note, skipped = 0) {
-  recs = list;
+  recs = list; pins.clear();
   groups = groupPaths(recs.map((r) => r.path)).map((g, i) => ({ ...g, include: true, cover: i < 4, fw: 0, fh: 0 }));
-  $("[data-title]").value = packTitle(recs.map((r) => r.path));
+  const named = packTitle(recs.map((r) => r.path), "");
+  $("[data-title]").value = named || "My Asset Pack";
+  if (!named && note !== "Demo pack") setTimeout(() => { const t = $("[data-title]"); t.focus(); t.select(); }, 0);
   $("[data-empty]").hidden = true; $("[data-work]").hidden = false;
   $$("[data-need]").forEach((e) => (e.hidden = false));
-  info(`${note ? note + " · " : ""}${recs.length} images in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${skipped ? ` · ${skipped} skipped (unreadable, too big, or past ${MAX_FILES})` : ""}`);
+  info(`${note ? note + " · " : ""}${recs.length} images in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${skipped ? ` · ${skipped} skipped (unreadable, too big, or past ${MAX_FILES})` : ""}${named || note === "Demo pack" ? "" : " · type the pack’s name on the sign"}`);
   groupList(); render();
 }
 function info(t) { const e = $("[data-info]"); e.hidden = false; e.textContent = t; }
@@ -139,13 +143,22 @@ function groupList() {
 /** Stands the group's sprites on its shelf, feet on the plank: whole-number scaling keeps pixel art crisp. */
 function stock(plank, g) {
   plank.textContent = "";
-  const items = spread(g.items, 10);
+  const pinned = g.items.filter((i) => pins.has(i));
+  const items = [...pinned, ...spread(g.items.filter((i) => !pins.has(i)), Math.max(0, 10 - pinned.length))].slice(0, Math.max(10, pinned.length));
   for (const i of items) {
     const b = recs[i].box, fit = Math.min(64 / b.h, 72 / b.w), k = fit >= 1 ? Math.min(4, Math.floor(fit)) : fit;
     const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.w * k)); c.height = Math.max(1, Math.round(b.h * k));
     const x = c.getContext("2d"); x.imageSmoothingEnabled = k < 1;
     x.drawImage(recs[i].src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
-    c.title = recs[i].name; plank.append(c);
+    c.title = `${recs[i].name}: click to ${pins.has(i) ? "unpin it from" : "pin it to"} the cover`;
+    c.classList.toggle("pinned", pins.has(i)); c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-pressed", String(pins.has(i)));
+    const toggle = () => {
+      if (pins.has(i)) pins.delete(i); else { pins.add(i); if (!g.cover && groups.filter((x) => x.cover).length < 4) { g.cover = true; groupList(); render(); return; } }
+      stock(plank, g); render();
+    };
+    c.addEventListener("click", toggle);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    plank.append(c);
   }
   if (g.items.length > items.length) { const m = document.createElement("span"); m.className = "more"; m.textContent = `+${g.items.length - items.length}`; plank.append(m); }
 }
@@ -177,17 +190,34 @@ function totals() {
 }
 const sub = () => $("[data-sub]").value.trim() || subtitle({ ...totals(), kind: $("[data-kind]").value.trim() || "Game Asset Pack" });
 
+const SIZE = () => COVER_SIZES[st.size];
 function drawCover(c) {
-  const x = c.getContext("2d"), t = T(), band = 120;
-  x.fillStyle = t.bg; x.fillRect(0, 0, COVER.w, COVER.h);
-  const rows = used().filter((g) => g.cover).slice(0, 4).map((g) => g.items);
-  const L = coverLayout(rows.map((items) => items.map((i) => ({ w: recs[i].box.w, h: recs[i].box.h }))), { band });
+  const { w: W, h: H } = SIZE(), u = Math.min(W / 630, H / 500), band = Math.round(120 * u);
+  c.width = W; c.height = H;
+  const x = c.getContext("2d"), t = T();
+  x.fillStyle = t.bg; x.fillRect(0, 0, W, H);
+  if (st.bg) {   // the backdrop fills the window, cropped to fit; small pixel art stays crisp
+    const b = st.bg, k = Math.max(W / b.width, (H - band) / b.height);
+    x.imageSmoothingEnabled = k < 1 || b.width > 320;
+    x.drawImage(b, (W - b.width * k) / 2, (H - band - b.height * k) / 2, b.width * k, b.height * k);
+  }
+  // pinned sprites go on the cover instead of an even spread
+  const rows = used().filter((g) => g.cover).slice(0, 4).map((g) => { const p = g.items.filter((i) => pins.has(i)); return p.length ? p : g.items; });
+  const L = coverLayout(rows.map((items) => items.map((i) => ({ w: recs[i].box.w, h: recs[i].box.h }))), { band, w: W, h: H, pad: Math.round(12 * u), gap: Math.round(8 * u), minPerRow: W > H * 1.5 ? 7 : 5 });
   for (const p of L.places) sprite(x, recs[rows[p.row][p.i]], p);
-  x.fillStyle = t.panel; x.fillRect(0, COVER.h - band, COVER.w, band);
-  x.fillStyle = t.accent; x.fillRect(0, COVER.h - band, COVER.w, 2);
+  x.fillStyle = t.panel; x.fillRect(0, H - band, W, band);
+  x.fillStyle = t.accent; x.fillRect(0, H - band, W, Math.max(2, Math.round(2 * u)));
+  let left = Math.round(24 * u);
+  if (st.logo) {
+    const l = st.logo, lh = band - Math.round(28 * u), k = Math.min(lh / l.height, (W * 0.3) / l.width);
+    x.imageSmoothingEnabled = !(k >= 1 && Number.isInteger(k)) && l.width > 128;
+    x.drawImage(l, left, H - band + (band - l.height * k) / 2 + 1, l.width * k, l.height * k);
+    left += Math.round(l.width * k + 18 * u);
+  }
   x.textBaseline = "alphabetic"; x.fillStyle = t.ink;
-  x.fillText(fitText(x, title(), COVER.w - 48, 34, true), 24, COVER.h - band + 52);
-  x.fillStyle = t.accent; x.fillText(fitText(x, sub(), COVER.w - 48, 18, false), 24, COVER.h - band + 92);
+  x.fillText(fitText(x, title(), W - left - 24 * u, Math.round(34 * u), true), left, H - band + Math.round(52 * u));
+  x.fillStyle = t.accent; x.fillText(fitText(x, sub(), W - left - 24 * u, Math.round(18 * u), false), left, H - band + Math.round(92 * u));
+  $("[data-cover-cap]").textContent = `Cover · ${W} × ${H} · click the sign above to change the words`;
 }
 /** One sheet: a title band, then the grid. */
 function drawSheet(c, L, items, head, note) {
@@ -217,7 +247,10 @@ function render() {
   if (!recs.length) return;
   if (st.font === "display" && !document.fonts.check(F(20, true))) { document.fonts.load(F(20, true)).then(render); }
   outputs = [];
-  const cover = $("[data-cover]"); drawCover(cover); outputs.push({ name: "Cover_630x500", canvas: cover });
+  const cover = $("[data-cover]"); drawCover(cover); outputs.push({ name: `Cover_${SIZE().w}x${SIZE().h}`, canvas: cover });
+  const anim = animated();
+  $("[data-save-gif]").disabled = !anim.length;
+  $("[data-gif-note]").textContent = anim.length ? `The GIF plays ${anim.length} animation sheet${anim.length === 1 ? "" : "s"}.` : "No animation sheets found, so there's no GIF: set a frame size on a shelf if a sheet wasn't spotted.";
   const gs = used(), pv = $("[data-previews]"), ct = $("[data-contact]"), slug = title().replace(/[^\w]+/g, "_").replace(/^_|_$/g, "");
   pv.textContent = ""; ct.textContent = "";
   gs.forEach((g, gi) => {
@@ -259,16 +292,67 @@ $("[data-per]").addEventListener("change", (e) => { st.per = Number(e.target.val
 $("[data-labels]").addEventListener("change", (e) => { st.labels = e.target.checked; render(); });
 $("[data-panels]").addEventListener("change", (e) => { st.panels = e.target.checked; render(); });
 
+// ---- the animated preview --------------------------------------------------------------------------------------------
+/** Animation sheets among the shown groups, at most 12. */
+const animated = () => used().flatMap((g) => g.items).filter((i) => recs[i].box.frames > 1).slice(0, 12);
+function gifFrames() {
+  const list = animated(), t = T();
+  const L = gifLayout(list.map((i) => ({ w: recs[i].box.cellW, h: recs[i].box.cellH })), { width: Math.min(960, Math.max(480, SIZE().w)) });
+  // each sheet plays its first row (or its column, for a vertical strip); the GIF is long enough for the longest one, up to 24 frames
+  const seq = list.map((i) => { const r = recs[i], cols = Math.floor(r.w / r.box.cellW), rws = Math.floor(r.h / r.box.cellH);
+    return cols > 1 ? [...Array(cols).keys()].map((k) => [k * r.box.cellW, 0]) : [...Array(rws).keys()].map((k) => [0, k * r.box.cellH]); });
+  const n = Math.min(24, Math.max(...seq.map((s) => s.length)));
+  const cv = document.createElement("canvas"); cv.width = L.width; cv.height = L.height;
+  const x = cv.getContext("2d"), frames = [];
+  for (let f = 0; f < n; f++) {
+    x.fillStyle = t.bg; x.fillRect(0, 0, cv.width, cv.height);
+    L.places.forEach((p) => {
+      const r = recs[list[p.i]], [sx, sy] = seq[p.i][f % seq[p.i].length];
+      if (st.panels) { x.fillStyle = t.panel; x.fillRect(p.x, p.y, p.w, p.h); }
+      x.imageSmoothingEnabled = false;
+      x.drawImage(r.src, sx, sy, r.box.cellW, r.box.cellH, p.x, p.y, p.w, p.h);
+    });
+    frames.push(x.getImageData(0, 0, cv.width, cv.height));
+  }
+  return frames;
+}
+const hexToRgb = (hx) => { const v = parseInt(String(hx).replace("#", "").slice(0, 6), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+async function gifBytes() {
+  const frames = gifFrames();
+  if (!frames.length) return null;
+  return encodeGif(frames, { delay: 12, background: hexToRgb(T().bg) }).bytes;
+}
+$("[data-save-gif]").addEventListener("click", async () => {
+  const b = await gifBytes();
+  if (b) save(new Blob([b], { type: "image/gif" }), `${outputs.slug}_Animated.gif`);
+});
+
+// ---- cover art: size, backdrop and logo ------------------------------------------------------------------------------
+for (const [id, s] of Object.entries(COVER_SIZES)) $("[data-size]").add(new Option(s.label, id));
+$("[data-size]").value = st.size;
+$("[data-size]").addEventListener("change", (e) => { st.size = e.target.value; render(); });
+for (const k of ["bg", "logo"]) {
+  $(`[data-${k}]`).addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try { st[k] = await createImageBitmap(f); $(`[data-${k}-clear]`).hidden = false; render(); }
+    catch { info(`${f.name} couldn't be read as an image.`); }
+  });
+  $(`[data-${k}-clear]`).addEventListener("click", (e) => { st[k] = null; e.target.hidden = true; render(); });
+}
+
 // ---- export ----------------------------------------------------------------------------------------------------------
 const pngBytes = async (c) => new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, "image/png"))).arrayBuffer());
 function save(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-$("[data-save-cover]").addEventListener("click", async () => save(new Blob([await pngBytes($("[data-cover]"))], { type: "image/png" }), `${outputs.slug}_Cover_630x500.png`));
+$("[data-save-cover]").addEventListener("click", async () => save(new Blob([await pngBytes($("[data-cover]"))], { type: "image/png" }), `${outputs.slug}_Cover_${SIZE().w}x${SIZE().h}.png`));
 $("[data-save-zip]").addEventListener("click", async () => {
   const files = [];
   for (const o of outputs) files.push({ name: `${o.name}.png`, bytes: await pngBytes(o.canvas) });
+  const gif = await gifBytes();
+  if (gif) files.push({ name: "Animated.gif", bytes: gif });
   files.push({ name: "Listing.txt", bytes: new TextEncoder().encode($("[data-listing]").value) });
   save(makeZip(files), `${outputs.slug}_store_page.zip`);
 });

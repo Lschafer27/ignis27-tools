@@ -38,7 +38,8 @@
       <fieldset class="sizes">
         <legend class="sr-only">Output size</legend>
         <label class="radio"><input type="radio" name="size" value="auto" checked><span>Find the grid for me</span></label>
-        <label class="radio"><input type="radio" name="size" value="cell"><span>Each cell is <input type="number" min="2" max="128" step="0.5" value="8" data-cell aria-label="Cell size in source pixels"> source px</span></label>
+        <label class="radio"><input type="radio" name="size" value="cell"><span>Each cell is <input type="number" min="2" max="128" step="0.05" value="8" data-cell aria-label="Cell size in source pixels"> source px</span></label>
+        <p class="shift">Shift the grid <input type="number" min="0" max="128" step="0.5" value="0" data-ox aria-label="Grid shift right in source pixels"> right, <input type="number" min="0" max="128" step="0.5" value="0" data-oy aria-label="Grid shift down in source pixels"> down</p>
         <label class="radio"><input type="radio" name="size" value="width"><span>Make it <input type="number" min="4" max="512" value="48" data-width aria-label="Output width in pixels"> px wide</span></label>
       </fieldset>
     </div>

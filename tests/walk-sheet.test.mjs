@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blank, grid, frame, usedCols, guessFrame, asymmetry, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes, LAYOUTS } from "../walk-sheet/core.js";
+import { blank, grid, frame, usedCols, guessFrame, guessRows, snapPeriod, asymmetry, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes, LAYOUTS } from "../walk-sheet/core.js";
 import { demoSheet } from "../walk-sheet/demo.js";
 
 const at = (img, x, y) => [...img.data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
@@ -71,4 +71,45 @@ test("buildSheet pads, keeps feet on the bottom line, and writes rects", () => {
   const notes = importNotes(b, "hero", ["down", "right"]);
   assert.match(notes, /Grid By Cell Size: 6 x 8, Offset 1 x 1, Padding 2 x 2/);
   assert.match(notes, /Hframes 1, Vframes 2/);
+});
+
+// ---- hand-placed sheets (audit 2026-12-12) ----
+/** A 4-row sheet of 64 px frames whose sprites drift a few pixels, like hand-made sheets. Rows: down, up, left, right. */
+function driftSheet(cols, rowShift = [0, 0, 0, 0]) {
+  const img = { width: cols * 64, height: 256, data: new Uint8ClampedArray(cols * 64 * 256 * 4) };
+  const put = (x, y, c) => { const i = (y * img.width + x) * 4; img.data.set([...c, 255], i); };
+  for (let r = 0; r < 4; r++) for (let k = 0; k < cols; k++) {
+    const ox = k * 64 + 22 + ((k * 7) % 4) - 1, oy = r * 64 + 20 + rowShift[r];
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 16; x++) {
+      let c = [60, 70, 150];
+      if (r === 0 && y < 8 && (x === 5 || x === 10)) c = [250, 250, 250];                 // front: two eyes
+      if (r === 1 && y < 8) c = [90, 50, 30];                                              // back: hair
+      if (r >= 2) { const side = r === 2 ? x : 15 - x; if (y < 8 && side < 4) c = [240, 190, 150]; if (side > 11 && y > 8) continue; }   // profiles
+      put(ox + x, oy + y, c);
+    }
+  }
+  return img;
+}
+
+test("frame size survives frames that drift a few pixels", () => {
+  assert.deepEqual([guessFrame(driftSheet(6)).fw, guessFrame(driftSheet(6)).fh], [64, 64]);
+  assert.equal(snapPeriod([...Array(384)].map((_, x) => [22, 85, 150, 215, 277, 342].some((s) => x >= s && x < s + 18))), 64);
+});
+
+test("ragged row spacing still finds the frame height from a clear width", () => {
+  const g = guessFrame(driftSheet(2, [-10, 0, -6, 6]));
+  assert.deepEqual([g.fw, g.fh], [64, 64]);
+});
+
+test("the mirror-image pair of rows is read as left and right", () => {
+  const img = driftSheet(4), g = guessRows(img, grid(img, { fw: 64, fh: 64 }));
+  assert.deepEqual(g.assign, { down: 0, up: 1, left: 2, right: 3 });
+  assert.match(g.why, /rows 3 and 4 are mirror images/);
+});
+
+test("no mirror pair, no row guess", () => {
+  const img = driftSheet(4);
+  // turn row 4 into a second front view: now nothing mirrors
+  for (let y = 192; y < 256; y++) img.data.copyWithin(y * img.width * 4, (y - 192) * img.width * 4, (y - 191) * img.width * 4);
+  assert.equal(guessRows(img, grid(img, { fw: 64, fh: 64 })), null);
 });
