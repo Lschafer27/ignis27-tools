@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blank, grid, frame, usedCols, guessFrame, guessRows, snapPeriod, asymmetry, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes, LAYOUTS } from "../walk-sheet/core.js";
+import { blank, grid, frame, usedCols, guessFrame, guessRows, toCheck, snapPeriod, asymmetry, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes, LAYOUTS } from "../walk-sheet/core.js";
 import { demoSheet } from "../walk-sheet/demo.js";
 
 const at = (img, x, y) => [...img.data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
@@ -101,15 +101,70 @@ test("ragged row spacing still finds the frame height from a clear width", () =>
   assert.deepEqual([g.fw, g.fh], [64, 64]);
 });
 
-test("the mirror-image pair of rows is read as left and right", () => {
-  const img = driftSheet(4), g = guessRows(img, grid(img, { fw: 64, fh: 64 }));
+/** A 4-row walker drawn like real sheets: front (face, eyes), back (hair), and two side views with the face in front. */
+function walkerSheet(order = ["down", "up", "left", "right"]) {
+  const img = { width: 3 * 64, height: 256, data: new Uint8ClampedArray(3 * 64 * 256 * 4) };
+  const put = (x, y, c) => { const i = (y * img.width + x) * 4; img.data.set([...c, 255], i); };
+  const SKIN = [240, 190, 150], HAIR = [90, 50, 30], EYE = [20, 20, 30], BODY = [60, 70, 150];
+  order.forEach((dir, r) => {
+    for (let k = 0; k < 3; k++) {
+      const ox = k * 64 + 24, oy = r * 64 + 20 + (k === 1 ? 1 : 0);
+      for (let y = 0; y < 22; y++) for (let x = 0; x < 16; x++) {
+        let c = BODY;
+        if (y < 3) c = HAIR;
+        else if (y < 9) {
+          if (dir === "down") c = (y === 5 && (x === 5 || x === 10)) ? EYE : SKIN;
+          else if (dir === "up") c = HAIR;
+          else { const f = dir === "left" ? x : 15 - x; c = f < 6 ? (f === 2 && y === 5 ? EYE : SKIN) : HAIR; }
+        }
+        put(ox + x, oy + y, c);
+      }
+    }
+  });
+  return img;
+}
+const flipped = (img) => {
+  const out = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data.length) };
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++)
+    out.data.set(img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4), (y * img.width + img.width - 1 - x) * 4);
+  return out;
+};
+const rowsOf = (img) => guessRows(img, grid(img, { fw: 64, fh: 64 }));
+
+test("rows are read from the sheet: lopsided side views, the face on the front, the face leading each profile", () => {
+  const g = rowsOf(walkerSheet());
   assert.deepEqual(g.assign, { down: 0, up: 1, left: 2, right: 3 });
-  assert.match(g.why, /rows 3 and 4 are mirror images/);
+  assert.ok(g.frontSure && g.sideSure);
+  assert.match(g.why, /rows 3 and 4 are side views/);
+  assert.match(g.why, /row 1 shows the face/);
+  assert.equal(toCheck(g), "");
 });
 
-test("no mirror pair, no row guess", () => {
-  const img = driftSheet(4);
-  // turn row 4 into a second front view: now nothing mirrors
-  for (let y = 192; y < 256; y++) img.data.copyWithin(y * img.width * 4, (y - 192) * img.width * 4, (y - 191) * img.width * 4);
-  assert.equal(guessRows(img, grid(img, { fw: 64, fh: 64 })), null);
+test("the row guess follows the art, not the usual order", () => {
+  assert.deepEqual(rowsOf(walkerSheet(["up", "left", "down", "right"])).assign, { up: 0, left: 1, down: 2, right: 3 });
+  assert.deepEqual(rowsOf(walkerSheet(["right", "left", "up", "down"])).assign, { right: 0, left: 1, up: 2, down: 3 });
+  // the same sheet flipped left-right: the side rows swap
+  assert.deepEqual(rowsOf(flipped(walkerSheet())).assign, { down: 0, up: 1, left: 3, right: 2 });
+});
+
+test("a front and back that look alike leave down and up for the user to check", () => {
+  const img = walkerSheet();
+  // paint the back view's head like the front's: now nothing tells them apart
+  img.data.copyWithin(64 * img.width * 4, 0, 64 * img.width * 4);
+  const g = rowsOf(img);
+  assert.equal(g.frontSure, false);
+  assert.match(toCheck(g), /down and up/);
+});
+
+test("no lopsided side rows, no row guess", () => {
+  const img = walkerSheet();
+  // turn row 4 into a second front view: only one side view is left
+  img.data.copyWithin(192 * img.width * 4, 0, 64 * img.width * 4);
+  assert.equal(rowsOf(img), null);
+});
+
+test("a 3-row sheet finds its one side view", () => {
+  const { img, fw, fh } = demoSheet(), g = guessRows(img, grid(img, { fw, fh }));
+  assert.equal(g.assign.down, 0); assert.equal(g.assign.up, 2);
+  assert.ok(g.assign.left === 1 || g.assign.right === 1);
 });

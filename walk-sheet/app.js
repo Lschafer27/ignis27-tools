@@ -1,5 +1,5 @@
 // Walk Sheet Studio: the page. All sheet work is in core.js. MIT licence, Ignis27 Studios.
-import { DIRS, LAYOUTS, grid, frameRect, usedCols, guessFrame, guessRows, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes } from "./core.js";
+import { DIRS, LAYOUTS, grid, frameRect, usedCols, guessFrame, guessRows, toCheck, oneSided, ASYM_WARN, makePlan, buildSheet, sheetJson, importNotes } from "./core.js";
 import { demoSheet } from "./demo.js";
 import { makeZip } from "../shared/zip.js";
 
@@ -43,25 +43,42 @@ function load(img, name, preset) {
   const info = $("[data-sheet-info]"); info.hidden = false; info.textContent = `${name} · ${img.width}×${img.height}`;
   showGrid(); rows(); update();
 }
-/** Rows from the sheet itself when a mirror pair gives the side views away; else the chosen layout's order. */
+/** Rows from the sheet itself (side views are lopsided, the front shows a face); else the chosen layout's order. */
 function rowsGuess() {
   const g = guessRows(st.img, gr), why = $("[data-why]");
   why.textContent = why.textContent.replace(/\. (Rows|Check).*$/, "");
-  if (g) { why.textContent += `. Rows: ${g.why}; check left and right in the preview.`; setRowsState("guessed", g.why); return g.assign; }
+  if (g) {
+    const check = toCheck(g);
+    why.textContent += `. Rows: ${g.why}.`;
+    setRowsState(check ? "check" : "guessed", g.why, check);
+    return g.assign;
+  }
   why.textContent += ". Check which way each row faces below.";
   setRowsState("unsure");
   return defaultAssign();
 }
-/** How sure the row directions are: "guessed" (a mirror pair), "unsure" (the layout's usual order) or "set" (by you). */
-function setRowsState(state, why = "") {
-  st.rowsState = state;
+/** How sure the row directions are: "guessed" (read from the sheet), "check" (read, but one pair could be swapped),
+ *  "unsure" (the layout's usual order) or "set" (by you). */
+function setRowsState(state, why = "", check = "") {
+  st.rowsState = state; st.rowsCheck = check;
   const p = $("[data-rows-why]");
-  p.className = "hint rows-why" + (state === "unsure" ? " warn" : "");
-  p.textContent = state === "guessed" ? `Guessed: ${why}. Check left and right on the field above; change any row that's wrong.`
-    : state === "unsure" ? "The tool couldn't tell which way these rows face, so they follow the usual order for the layout. Watch the field above and set each row."
+  p.className = "hint rows-why" + (state === "unsure" || state === "check" ? " warn" : "");
+  p.textContent = state === "guessed" ? `Read from the sheet: ${why}. Watch the walkers above to be sure.`
+    : state === "check" ? `Read from the sheet: ${why}. It couldn't tell ${check} apart, so watch those walkers: if they're swapped, one Swap button fixes it.`
+    : state === "unsure" ? "The tool couldn't tell which way these rows face, so they follow the usual order for the layout. Watch the walkers above and set each row."
     : "";
   p.hidden = state === "set";
 }
+/** Swap two directions' rows (one click when the guess got a pair backwards). */
+function swapDirs(a, b) {
+  const ra = st.assign[a], rb = st.assign[b];
+  delete st.assign[a]; delete st.assign[b];
+  if (rb != null) st.assign[a] = rb;
+  if (ra != null) st.assign[b] = ra;
+  setRowsState("set"); rows(); update();
+}
+$("[data-swap-lr]").addEventListener("click", () => swapDirs("left", "right"));
+$("[data-swap-du]").addEventListener("click", () => swapDirs("down", "up"));
 function defaultAssign() {
   // the chosen layout's order, as far as the sheet has rows
   const a = {};
@@ -160,7 +177,8 @@ function update() {
   const ul = $("[data-notes]"); ul.textContent = "";
   const add = (t, cls) => { const li = document.createElement("li"); li.textContent = t; if (cls) li.className = cls; ul.append(li); };
   if (st.rowsState === "unsure") add("Rows not checked yet: the tool couldn't tell which way they face. Set each row under Rows before saving.", "warn");
-  else if (st.rowsState === "guessed") add("Rows were guessed from the side views. Check left and right on the field, then you're set.");
+  else if (st.rowsState === "check") add(`Rows read from the sheet, but check ${st.rowsCheck}: they could be swapped (Rows has a swap button).`, "warn");
+  else if (st.rowsState === "guessed") add("Rows read from the sheet. A quick look at the walkers, then you're set.");
   const front = st.assign.down != null || st.assign.up != null, a = oneSided(st.img, gr, st.assign);
   for (const p of plan) {
     if (!p.mirrored) continue;

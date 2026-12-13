@@ -39,7 +39,10 @@
   <section class="content win" aria-live="polite">
     <div class="pane" data-pane="rows">
       <h2>Rows <small>Which way does each row face? A missing left or right is filled by mirroring the other.</small></h2>
-      <p class="hint rows-why" data-rows-why hidden></p>
+      <div class="rows-head">
+        <p class="hint rows-why" data-rows-why hidden></p>
+        <span class="swaps"><button class="cmd small-cmd" data-swap-lr title="The left walker walks right? Swap the two side rows">Swap left ↔ right</button><button class="cmd small-cmd" data-swap-du title="Swap the front and back rows">Swap down ↔ up</button></span>
+      </div>
       <ol class="rows" data-rows></ol>
     </div>
     <div class="pane" data-pane="frames" hidden>

@@ -101,45 +101,131 @@ function box(f) {
   return x1 < 0 ? null : { x0, y0, x1, y1 };
 }
 
-/** How different frame A is from frame B flipped left-right, with the two sprites lined up by their bounding boxes (0 = mirror twins). */
-export function mirrorDiff(A, B) {
-  const a = box(A), b = box(B);
-  if (!a || !b) return 1;
-  let d = 0, n = 0;
-  for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) {
-    const bx = b.x1 - (x - a.x0), by = y - a.y0 + b.y0;
-    const ia = (y * A.width + x) * 4, ib = (by * B.width + bx) * 4;
-    const oa = A.data[ia + 3] >= 128, ob = bx >= 0 && by >= 0 && bx < B.width && by < B.height && B.data[ib + 3] >= 128;
-    if (!oa && !ob) continue;
-    n++;
-    d += oa !== ob ? 1 : (Math.abs(A.data[ia] - B.data[ib]) + Math.abs(A.data[ia + 1] - B.data[ib + 1]) + Math.abs(A.data[ia + 2] - B.data[ib + 2])) / 765;
+/**
+ * How far a frame is from its own mirror image (0 = perfectly symmetric). The sprite is flipped about its own centre,
+ * trying a pixel or two either way (an even-width body has no centre pixel), and colours count as matching when close.
+ * Front and back views come out low; side views, being profiles, come out high.
+ */
+export function selfMirror(f) {
+  let x0 = f.width, x1 = -1;
+  for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) if (f.data[(y * f.width + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  if (x1 < 0) return 1;
+  let best = 1;
+  for (let s = -2; s <= 2; s++) {
+    let d = 0, n = 0;
+    for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
+      const i = (y * f.width + x) * 4, mx = x0 + x1 + s - x, j = (y * f.width + mx) * 4;
+      const a = f.data[i + 3] >= 128, b = mx >= 0 && mx < f.width && f.data[j + 3] >= 128;
+      if (!a && !b) continue;
+      n++;
+      d += a !== b ? 1 : Math.min(1, (Math.abs(f.data[i] - f.data[j]) + Math.abs(f.data[i + 1] - f.data[j + 1]) + Math.abs(f.data[i + 2] - f.data[j + 2])) / 150);
+    }
+    if (n) best = Math.min(best, d / n);
   }
-  return n ? d / n : 1;
+  return best;
+}
+
+const colourKey = (d, i) => ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+
+/** Share of a row's solid pixels per (coarse) colour, over all its frames. */
+function rowColours(img, gr, r) {
+  const m = new Map();
+  let n = 0;
+  for (let c = 0, k = Math.max(1, usedCols(img, gr, r)); c < k; c++) {
+    const f = frame(img, gr, r, c);
+    for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3] >= 128) { const key = colourKey(f.data, i); m.set(key, (m.get(key) || 0) + 1); n++; }
+  }
+  for (const [key, v] of m) m.set(key, v / n);
+  return m;
 }
 
 /**
- * Which rows face which way, for a 4-row sheet. The two side views are mirror images of each other, and nothing else on
- * the sheet is, so the pair of rows that mirror best are left and right. Which of them is left, and which of the other
- * two rows is down, can't be read reliably from pixels, so the usual conventions fill that in:
- * side rows 2+3 -> down, up, left, right; 1+2 -> down, left, right, up (RPG Maker); 1+3 -> up, left, down, right (LPC);
- * 0+1 -> left, right, down, up. Returns { assign: { down: row, ... }, why } or null when no pair stands out.
+ * Which way a side row faces, from two cues. The face: colours seen from the front and the side but not from behind
+ * (skin, eyes) sit at the front of a profile. The trail: hair, capes and packs hang behind, so more of the sprite sits
+ * on the side it walks away from. Returns a lean: below 0 faces left, above 0 faces right, with `by` naming the cue.
+ */
+function facing(img, gr, r, face) {
+  let fx = 0, fn = 0, mx = 0, mn = 0;
+  for (let c = 0, k = Math.max(1, usedCols(img, gr, r)); c < k; c++) {
+    const f = frame(img, gr, r, c), b = box(f);
+    if (!b) continue;
+    const cx = (b.x0 + b.x1) / 2, half = Math.max(1, (b.x1 - b.x0 + 1) / 2);
+    for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) {
+      const i = (y * f.width + x) * 4;
+      if (f.data[i + 3] < 128) continue;
+      const u = (x - cx) / half;
+      mx += u; mn++;
+      if (y <= b.y0 + (b.y1 - b.y0) * 1 && face.has(colourKey(f.data, i))) { fx += u; fn++; }
+    }
+  }
+  return { face: fn >= 6 ? fx / fn : 0, trail: mn ? -mx / mn : 0 };
+}
+
+/**
+ * Which rows face which way, for a sheet of 3 or 4 rows (4 directions, or 3 with one side to mirror).
+ * 1. Side views are profiles, far from their own mirror image; front and back views are nearly symmetric. The most
+ *    lopsided rows are the sides, when they stand clearly apart from the rest.
+ * 2. Front or back: colours that show from the front and the side but not from behind (a face) mark the down row.
+ * 3. Left or right: the face sits at the front of a profile, and hair or a cape trails behind.
+ * Returns { assign: { down: row, ... }, why, frontSure, sideSure } or null when the side rows don't stand out. frontSure
+ * is false when down and up follow the usual order because no face showed; sideSure is false
+ * when left and right were set by the usual convention because neither cue was strong.
  */
 export function guessRows(img, gr) {
-  if (gr.rows !== 4 || gr.cols < 1) return null;
-  const F = [0, 1, 2, 3].map((r) => frame(img, gr, r, 0));
-  const pairs = [];
-  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) pairs.push({ i, j, d: mirrorDiff(F[i], F[j]) });
-  pairs.sort((p, q) => p.d - q.d);
-  const [best, next] = pairs;
-  if (best.d > 0.2 || next.d < best.d * 2) return null;
-  // side views are profiles, lopsided on their own; two symmetric front views would "mirror" each other too
-  const self = (f) => mirrorDiff(f, f);
-  if (Math.min(self(F[best.i]), self(F[best.j])) < Math.max(0.05, best.d * 2)) return null;
-  const ORDERS = { "2,3": ["down", "up", "left", "right"], "1,2": ["down", "left", "right", "up"], "1,3": ["up", "left", "down", "right"],
-    "0,1": ["left", "right", "down", "up"], "0,2": ["left", "down", "right", "up"], "0,3": ["left", "down", "up", "right"] };
-  const order = ORDERS[`${best.i},${best.j}`], assign = {};
-  order.forEach((d, r) => (assign[d] = r));
-  return { assign, why: `rows ${best.i + 1} and ${best.j + 1} are mirror images, so they are the side views` };
+  if (gr.rows < 3 || gr.rows > 4 || gr.cols < 1) return null;
+  const R = [...Array(gr.rows).keys()];
+  if (R.some((r) => !usedCols(img, gr, r))) return null;
+  // each row's most symmetric frame: a lifted leg mid-step is lopsided too, but only for a frame
+  const lop = R.map((r) => { let m = 1; for (let c = 0, k = usedCols(img, gr, r); c < k; c++) m = Math.min(m, selfMirror(frame(img, gr, r, c))); return m; });
+  const byLop = [...R].sort((a, b) => lop[b] - lop[a]), nSide = gr.rows - 2;
+  const sides = byLop.slice(0, nSide).sort(), fronts = byLop.slice(nSide).sort((a, b) => a - b);
+  const sideLo = Math.min(...sides.map((r) => lop[r])), frontHi = Math.max(...fronts.map((r) => lop[r]));
+  if (sideLo - frontHi < 0.1 || sideLo < frontHi * 1.3) return null;
+  // front or back
+  const C = R.map((r) => rowColours(img, gr, r)), S = new Map();
+  for (const s of sides) for (const [k, v] of C[s]) S.set(k, (S.get(k) || 0) + v / sides.length);
+  const only = (a, b) => { let t = 0; for (const [k, v] of C[a]) if ((C[b].get(k) || 0) < v * 0.2 && (S.get(k) || 0) > 0.001) t += v; return t; };
+  const [A, B] = fronts, uA = only(A, B), uB = only(B, A);
+  const frontSure = Math.max(uA, uB) >= 0.01 && Math.max(uA, uB) >= Math.min(uA, uB) * 1.5;
+  // unsure: the usual order (down is the first of the two, except LPC's up, left, down, right)
+  const down = frontSure ? (uA > uB ? A : B) : gr.rows === 4 && A === 0 && B === 2 ? B : A, up = down === A ? B : A;
+  const face = new Set();
+  if (frontSure) for (const [k, v] of C[down]) if ((C[up].get(k) || 0) < v * 0.2 && (S.get(k) || 0) > 0.001) face.add(k);
+  // left or right
+  const assign = { down, up };
+  let sideSure = true, how = "";
+  const lean = sides.map((r) => facing(img, gr, r, face));
+  // one strong cue decides; two weak ones that agree do too
+  const decide = (f, t) => {
+    const clash = Math.sign(f) !== Math.sign(t), F = Math.abs(f), T = Math.abs(t);
+    if (clash && ((F >= 0.15 && T >= 0.04) || (T >= 0.04 && F >= 0.06))) return [0, ""];   // the cues disagree
+    if (F >= 0.15) return [f, "the face"];
+    if (T >= 0.04) return [t, "what trails behind"];
+    if (Math.sign(f) === Math.sign(t) && Math.abs(f) >= 0.06 && Math.abs(t) >= 0.02) return [f, "the face and what trails behind"];
+    return [0, ""];
+  };
+  let d;
+  if (sides.length === 2) {
+    [d, how] = decide(lean[0].face - lean[1].face, lean[0].trail - lean[1].trail);
+    assign.left = d <= 0 ? sides[0] : sides[1]; assign.right = d <= 0 ? sides[1] : sides[0];
+  } else {
+    [d, how] = decide(lean[0].face, lean[0].trail);
+    assign[d > 0 ? "right" : "left"] = sides[0];
+  }
+  if (!d) sideSure = false;
+  const n = (r) => r + 1;
+  const sideTxt = sides.length === 2 ? `rows ${n(sides[0])} and ${n(sides[1])} are side views` : `row ${n(sides[0])} is a side view`;
+  const lr = sideSure ? `, and ${how} ${how.includes(" and ") ? "show" : "shows"} which way ${sides.length === 2 ? "each" : "it"} faces` : "";
+  const fb = frontSure ? `; row ${n(down)} shows the face, so it walks down` : `; rows ${n(A)} and ${n(B)} face the front and back`;
+  return { assign, sideSure, frontSure, scores: { lop, front: [uA, uB], lean }, why: sideTxt + lr + fb };
+}
+
+/** What a row guess leaves for the user to check, as a short phrase ("" when nothing). */
+export function toCheck(g) {
+  const c = [];
+  if (!g.frontSure) c.push("down and up");
+  if (!g.sideSure) c.push(g.assign.left != null && g.assign.right != null ? "left and right" : "which side the side row faces");
+  return c.join(", and ");
 }
 
 /** The frame side, from the other side's size: the same size if it divides the sheet, else the closest whole division. */

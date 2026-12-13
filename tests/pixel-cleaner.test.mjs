@@ -150,3 +150,49 @@ test("an outline is not added twice", () => {
   assert.equal(r.out.w, 10);
   assert.match(r.notes.join(" "), /already has a dark outline/);
 });
+
+/** An outlined figure (12x18 cells: dark outline, coloured fill) on a flat background, upscaled, blurred and noisy. */
+function figureOn(bgCol, cell = 7.6) {
+  const cw = 12, ch = 18, m = 3, W = cw + 2 * m, H = ch + 2 * m, cells = [];
+  const inside = (x, y) => ((x - 5.5) / 6) ** 2 + ((y - 8.5) / 9) ** 2 <= 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x - m, Y = y - m;
+    if (!inside(X, Y)) { cells.push(bgCol); continue; }
+    const rim = !inside(X - 1, Y) || !inside(X + 1, Y) || !inside(X, Y - 1) || !inside(X, Y + 1);
+    cells.push(rim ? [20, 16, 28] : Y < 6 ? [240, 200, 160] : (X + Y) % 3 ? [70, 120, 210] : [200, 70, 60]);
+  }
+  const w = Math.round(W * cell), h = Math.round(H * cell), img = makeImage(w, h);
+  let s = 5;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = cells[Math.min(H - 1, Math.floor(y / cell)) * W + Math.min(W - 1, Math.floor(x / cell))], i = (y * w + x) * 4;
+    for (let k = 0; k < 3; k++) { s = (s * 1103515245 + 12345) >>> 0; img.d[i + k] = c[k] + ((s >>> 16) % 13) - 6; }
+    img.d[i + 3] = 255;
+  }
+  return blur(img, 2);
+}
+const AI = { removeBg: true, size: "auto", width: 48, colours: 16, cover: 0.45, despeckle: false, specks: true, trim: true, outline: false };
+
+test("a dark outline on a dark background survives the background removal", () => {
+  const r = clean(figureOn([34, 42, 62]), AI);
+  assert.equal(r.grid && Math.round(r.grid.sx * 10) / 10, 7.6);
+  assert.deepEqual([r.out.w, r.out.h], [12, 18]);
+  // every pixel that touches transparency (or the edge) is outline-dark
+  const { w, h, d } = r.out, a = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a(x, y) && !(a(x - 1, y) && a(x + 1, y) && a(x, y - 1) && a(x, y + 1)))
+    assert.ok(d[(y * w + x) * 4] < 60, `light edge pixel at ${x},${y}`);
+});
+
+test("a light background leaves no pale halo around the outline", () => {
+  const r = clean(figureOn([250, 250, 248]), AI);
+  assert.deepEqual([r.out.w, r.out.h], [12, 18]);
+  const { w, h, d } = r.out, a = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a(x, y) && !(a(x - 1, y) && a(x + 1, y) && a(x, y - 1) && a(x, y + 1)))
+    assert.ok(d[(y * w + x) * 4] < 60, `pale edge pixel at ${x},${y}`);
+});
+
+test("a small sprite's own outline is not taken for the grid", () => {
+  // 12 cells across at 8 px: the figure's edges are ~90 px apart on both axes, which must not beat the 8 px grid
+  const g = detectGrid(cutOut(figureOn([250, 250, 248], 8)));
+  assert.ok(gridOk(g), JSON.stringify(g));
+  assert.equal(g.sx, 8);
+});

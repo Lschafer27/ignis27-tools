@@ -48,6 +48,57 @@ export function cutOut(img, { step = 34, far = 120, keep = 0.12 } = {}) {
   return out;
 }
 
+/** Background removal on the cleaned grid (one pixel per cell). Each cell already holds one crisp palette colour, so a
+ *  dark outline and a dark background are told apart by colour alone, with no blurred edge to creep along. Floods from
+ *  the border through cells close to the border's commonest colour, then keeps the largest shape plus any shape at
+ *  least `keep` of its size. */
+export function cutCells(img, { near = 40, keep = 0.12 } = {}) {
+  const { w, h, d } = img, n = w * h, bg = new Uint8Array(n), q = new Int32Array(n);
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const tally = new Map();
+  for (const p of border) { const i = p * 4; if (d[i + 3] < 128) continue; const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; tally.set(k, (tally.get(k) || 0) + 1); }
+  let key = -1, most = 0;
+  for (const [k, c] of tally) if (c > most) { most = c; key = k; }
+  const rr = key >> 16, rg = (key >> 8) & 255, rb = key & 255;
+  const isBg = (p) => { const i = p * 4; return d[i + 3] < 128 || (key >= 0 && dist(d, i, rr, rg, rb) < near); };
+  let head = 0, tail = 0;
+  for (const p of border) if (!bg[p] && isBg(p)) { bg[p] = 1; q[tail++] = p; }
+  while (head < tail) {
+    const p = q[head++], x = p % w;
+    for (const m of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (m >= 0 && m < n && !bg[m] && isBg(m)) { bg[m] = 1; q[tail++] = m; }
+  }
+  for (let p = 0; p < n; p++) if (d[p * 4 + 3] < 128) bg[p] = 1;
+  // Peel the halo: a rim cell that sits on a dark outline and is a blend of it and the background (a blurred edge the
+  // cell vote caught) goes too. One layer, and only against dark outlines, so light details of unoutlined art stay.
+  if (key >= 0) {
+    const luma = (i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2], bgL = 0.299 * rr + 0.587 * rg + 0.114 * rb, peel = [];
+    for (let p = 0; p < n; p++) {
+      if (bg[p]) continue;
+      const x = p % w, nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w].filter((m) => m >= 0 && m < n);
+      if (!nb.some((m) => bg[m])) continue;
+      const i = p * 4;
+      for (const m of nb) {
+        const j = m * 4;
+        if (bg[m] || luma(j) >= 70 || bgL < luma(j) + 100) continue;
+        // where c falls on the line from the background colour to the outline colour, and how far off the line
+        const v = [d[j] - rr, d[j + 1] - rg, d[j + 2] - rb], u = [d[i] - rr, d[i + 1] - rg, d[i + 2] - rb];
+        const vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], t = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / vv;
+        const off = Math.hypot(u[0] - t * v[0], u[1] - t * v[1], u[2] - t * v[2]);
+        if (t > 0.05 && t < 0.75 && off < 30) { peel.push(p); break; }
+      }
+    }
+    for (const p of peel) bg[p] = 1;
+  }
+  const out = makeImage(w, h), blobs = islands(bg, w, h), big = blobs.reduce((a, b) => Math.max(a, b.length), 0);
+  for (const b of blobs) {
+    if (b.length < big * keep) continue;
+    for (const p of b) { const i = p * 4; out.d[i] = d[i]; out.d[i + 1] = d[i + 1]; out.d[i + 2] = d[i + 2]; out.d[i + 3] = 255; }
+  }
+  return out;
+}
+
 /** 8-connected groups of cells where empty[p] == 0. */
 function islands(empty, w, h) {
   const n = w * h, seen = new Uint8Array(n), q = new Int32Array(n), blobs = [];
@@ -72,10 +123,12 @@ function islands(empty, w, h) {
 }
 
 // ---- grid detection ----------------------------------------------------------------------------------------------
-/** Finds the hidden pixel grid in upscaled or AI-made pixel art. Builds an edge-strength signal per column (and per row),
- *  then scores every cell size from 2 to 64 px in 0.05 px steps, with every offset, by how much edge falls on the grid
- *  lines compared with the average. Sizes that are whole multiples of the true size also score well, so the smallest
- *  size within 8% of the best wins. Returns { sx, ox, sy, oy, conf }; conf (a correlation, 0-1) below GRID_MIN means "no clear grid". */
+/** Finds the hidden pixel grid in upscaled or AI-made pixel art. Builds an edge-strength signal per column and per row,
+ *  then scores every cell size from 2 px up in 0.05 px steps, with every offset, by how well the edges line up with a
+ *  comb of grid lines (a correlation: a comb at twice the true size misses half the edges, one at half the size puts
+ *  teeth on flat colour, so both score lower). Pixels are square, so both axes are scored at the same size and the
+ *  weaker axis counts, and a sprite is at least 8 cells across, so bigger "cells" (the sprite's own outline) are not
+ *  tried. Returns { sx, ox, sy, oy, conf, agreed }; see gridOk for when the answer is good enough to use. */
 export const GRID_MIN = 0.45;   // calibrated: real grids 0.48-0.95, paintings <= 0.29, pure noise 0.41
 
 export function detectGrid(img) {
@@ -87,22 +140,22 @@ export function detectGrid(img) {
     if (x > 0 && d[i - 1] >= 128) col[x] += dist(d, i - 4, d[i], d[i + 1], d[i + 2]);
     if (y > 0 && d[i - w * 4 + 3] >= 128) row[y] += dist(d, i - w * 4, d[i], d[i + 1], d[i + 2]);
   }
-  const X = period(col), Y = period(row);
-  // pixel art is nearly always square: if one axis is unsure, borrow the other's size
-  if (X.conf < GRID_MIN && Y.conf >= GRID_MIN) Object.assign(X, period(col, Y.s));
-  if (Y.conf < GRID_MIN && X.conf >= GRID_MIN) Object.assign(Y, period(row, X.s));
+  // the largest size worth trying: a quarter of the image, and an eighth of the sprite (its opaque box)
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const hi = Math.max(2, Math.min(64, Math.min(w, h) / 4, Math.min(x1 - x0 + 1, y1 - y0 + 1) / 8));
+  let best = { s: 1, ox: 0, oy: 0, conf: 0 };
+  for (let s = 2; s <= hi + 1e-9; s += 0.05) {
+    const x = scan(col, s), y = scan(row, s), c = Math.min(x.conf, y.conf);
+    if (c > best.conf) best = { s: Math.round(s * 100) / 100, ox: x.o, oy: y.o, conf: c };
+  }
+  const X = { s: best.s, o: best.ox, conf: best.conf }, Y = { s: best.s, o: best.oy, conf: best.conf };
+  // Blurred or JPEG-soft art scores low even at the right size. Then the cells must really be flat: colour spread inside
+  // them has to be well below the spread inside cells shifted half a cell (noise and paintings come out about even).
   let agreed = false;
-  if (Math.min(X.conf, Y.conf) < GRID_MIN) {
-    // Blurred or JPEG-soft art: neither axis is sure, but if both found the same size (or one a whole multiple of the
-    // other), two independent guesses agreeing is evidence too. Use the smaller size on both axes.
-    const s = Math.min(X.s, Y.s), r = Math.max(X.s, Y.s) / s, k = Math.round(r);
-    if (s >= 2 && k >= 1 && k <= 8 && Math.abs(r - k) / k < 0.015) {
-      Object.assign(X, period(col, s)); Object.assign(Y, period(row, s));
-      // and the cells must really be flat: colour spread inside the cells has to be well below the spread inside
-      // cells shifted half a cell (noise and paintings come out about even)
-      const flat = cellSpread(img, s, X.o, Y.o) / Math.max(1e-6, cellSpread(img, s, X.o + s / 2, Y.o + s / 2));
-      agreed = Math.min(X.conf, Y.conf) >= GRID_AGREE && flat <= GRID_FLAT;
-    }
+  if (best.conf < GRID_MIN && best.s >= 2) {
+    const flat = cellSpread(img, best.s, X.o, Y.o) / Math.max(1e-6, cellSpread(img, best.s, X.o + best.s / 2, Y.o + best.s / 2));
+    agreed = best.conf >= GRID_AGREE && flat <= GRID_FLAT;
   }
   return { sx: X.s, ox: X.o, sy: Y.s, oy: Y.o, conf: Math.min(X.conf, Y.conf), agreed };
 }
@@ -132,45 +185,32 @@ function cellSpread(img, s, ox, oy) {
   return m ? v / m : 0;
 }
 
-/** The lower bar for a grid both axes found on their own (see detectGrid). */
+/** The lower bar for a soft grid whose cells are flat (see detectGrid). */
 export const GRID_AGREE = 0.15;
 export const GRID_FLAT = 0.7;   // calibrated: soft real grids 0.36-0.40, noise and paintings 0.99-1.00
 /** True when detectGrid's answer is good enough to use. */
 export const gridOk = (g) => g.sx >= 2 && Math.abs(g.sx / g.sy - 1) < 0.15 && (g.conf >= GRID_MIN || g.agreed);
 
-function period(sig, only) {
-  const n = sig.length;
-  let mean = 0;
-  for (let i = 1; i < n; i++) mean += sig[i];
-  mean /= Math.max(1, n - 1);
-  if (mean === 0) return { s: 1, o: 0, conf: 0 };
-  // Score = correlation between the edge signal and a comb with one tooth per grid line. A comb at twice the true size
-  // misses half the edges; one at half the size puts teeth on non-edges; both correlate less than the true size.
-  let total = 0, sq = 0;
-  for (let i = 1; i < n; i++) { total += sig[i]; sq += sig[i] * sig[i]; }
-  const m = n - 1, sd = Math.sqrt(Math.max(1e-9, sq / m - (total / m) ** 2));
-  const results = [];
-  const lo = only || 2, hi = only || Math.min(64, n / 4);
-  for (let s = lo; s <= hi + 1e-9; s += 0.05) {
-    let best = -1, bestO = 0;
-    for (let o = 0; o < s; o += 0.5) {
-      let sum = 0, cnt = 0, last = -1;
-      for (let p = o; p < n; p += s) {
-        const k = Math.round(p);
-        if (k >= 1 && k < n && k !== last) { sum += sig[k]; cnt++; last = k; }
-      }
-      if (!cnt || cnt >= m) continue;
-      const pr = cnt / m, on = sum / cnt, off = (total - sum) / (m - cnt);
-      // whole-pixel sizes and offsets win exact ties (small images fit 7.95 as well as 8)
-      const sc = (on - off) * Math.sqrt(pr * (1 - pr)) / sd * (1 - 0.004 * Math.abs(s - Math.round(s)) - 0.002 * Math.abs(o - Math.round(o)));
-      if (sc > best) { best = sc; bestO = o; }
-    }
-    results.push({ s: Math.round(s * 100) / 100, o: bestO, conf: best });
+/** How well a comb of grid lines `s` apart fits an edge signal, at its best offset: { o, conf }. */
+const _stats = new WeakMap();
+function scan(sig, s) {
+  let st = _stats.get(sig);
+  if (!st) {
+    let total = 0, sq = 0; const n = sig.length;
+    for (let i = 1; i < n; i++) { total += sig[i]; sq += sig[i] * sig[i]; }
+    const m = n - 1; st = { total, m, sd: Math.sqrt(Math.max(1e-9, sq / m - (total / m) ** 2)) }; _stats.set(sig, st);
   }
-  const top = results.reduce((a, b) => (b.conf > a.conf ? b : a));
-  const sorted = results.map((r) => r.conf).sort((a, b) => a - b);
-  top.median = sorted[sorted.length >> 1];
-  return { ...top };
+  const { total, m, sd } = st, n = sig.length;
+  let best = -1, bestO = 0;
+  for (let o = 0; o < s; o += 0.5) {
+    let sum = 0, cnt = 0, last = -1;
+    for (let p = o; p < n; p += s) { const k = Math.round(p); if (k >= 1 && k < n && k !== last) { sum += sig[k]; cnt++; last = k; } }
+    if (!cnt || cnt >= m) continue;
+    const pr = cnt / m, on = sum / cnt, off = (total - sum) / (m - cnt);
+    const sc = (on - off) * Math.sqrt(pr * (1 - pr)) / sd * (1 - 0.004 * Math.abs(s - Math.round(s)) - 0.002 * Math.abs(o - Math.round(o)));
+    if (sc > best) { best = sc; bestO = o; }
+  }
+  return { o: bestO, conf: best };
 }
 
 // ---- palette -----------------------------------------------------------------------------------------------------
@@ -248,20 +288,40 @@ function nearestIndex(pal) {
   };
 }
 
+/** Share of a cell, on each side, left out of its colour vote (cells of 4 px or more). */
+const RIM = 0.25;
+/** Grid lines along one axis: cell edges from a size and offset (the first cell may be a part-cell). */
+function cellEdges(len, s, o) {
+  let start = o % s;
+  if (start > 0.5) start -= s;
+  const out = [];
+  for (let p = start; p < len - 0.5; p += s) out.push(Math.max(0, Math.round(p)));
+  out.push(len);
+  return out.filter((v, i, a) => i === 0 || v > a[i - 1]);
+}
+/** The image with each cell's rim made transparent: on a blurry source the rim is a blend of neighbours, so a palette
+ *  built from the cores keeps the real colours and skips the in-between ones. */
+export function cellCores(img, grid) {
+  const xs = cellEdges(img.w, grid.sx, grid.ox), ys = cellEdges(img.h, grid.sy, grid.oy), out = makeImage(img.w, img.h);
+  for (let ty = 0; ty + 1 < ys.length; ty++) for (let tx = 0; tx + 1 < xs.length; tx++) {
+    const cw = xs[tx + 1] - xs[tx], ch = ys[ty + 1] - ys[ty];
+    const mx = cw >= 4 ? Math.floor(cw * RIM) : 0, my = ch >= 4 ? Math.floor(ch * RIM) : 0;
+    for (let y = ys[ty] + my; y < ys[ty + 1] - my; y++) {
+      const i = (y * img.w + xs[tx] + mx) * 4, j = (y * img.w + xs[tx + 1] - mx) * 4;
+      out.d.set(img.d.subarray(i, j), i);
+    }
+  }
+  return out;
+}
+
 // ---- downscale ---------------------------------------------------------------------------------------------------
-/** Downscale without blur: each output pixel takes the most common palette colour of its source cell (averaging would
- *  invent muddy in-between colours). A cell is transparent unless `cover` of it is opaque.
+/** Downscale without blur: each output pixel takes the most common palette colour of the middle of its source cell
+ *  (averaging would invent muddy in-between colours, and a blurry cell's rim is a blend of its neighbours). A cell is
+ *  transparent unless `cover` of its middle is opaque.
  *  `grid` is { sx, ox, sy, oy } from detectGrid, or { width } for a fixed output width. */
 export function downscale(img, grid, pal, cover = 0.45) {
   const { w, h, d } = img;
-  const edges = (len, s, o) => {
-    let start = o % s;
-    if (start > 0.5) start -= s;                  // a part-cell before the first grid line
-    const out = [];
-    for (let p = start; p < len - 0.5; p += s) out.push(Math.max(0, Math.round(p)));
-    out.push(len);
-    return out.filter((v, i, a) => i === 0 || v > a[i - 1]);
-  };
+  const edges = cellEdges;
   let xs, ys;
   if (grid.width) {
     const s = w / grid.width;
@@ -276,7 +336,10 @@ export function downscale(img, grid, pal, cover = 0.45) {
   for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
     counts.fill(0);
     let opaque = 0, total = 0;
-    for (let y = ys[ty]; y < ys[ty + 1]; y++) for (let x = xs[tx]; x < xs[tx + 1]; x++) {
+    // vote with the middle of the cell: on blurry sources the rim is a blend with the neighbours
+    const cw = xs[tx + 1] - xs[tx], ch = ys[ty + 1] - ys[ty];
+    const mx = cw >= 4 ? Math.floor(cw * RIM) : 0, my = ch >= 4 ? Math.floor(ch * RIM) : 0;
+    for (let y = ys[ty] + my; y < ys[ty + 1] - my; y++) for (let x = xs[tx] + mx; x < xs[tx + 1] - mx; x++) {
       const i = (y * w + x) * 4; total++;
       if (d[i + 3] < 128) continue;
       opaque++;
@@ -389,7 +452,7 @@ export const PRESETS = {
   "icon": { label: "Item icon (16×16)", removeBg: true, size: "width", width: 14, colours: 12, cover: 0.45, despeckle: true, specks: true, trim: true, outline: true },
 };
 
-/** Runs every step in order. Options as in PRESETS plus step/far (background), outlineColour [r,g,b].
+/** Runs every step in order. Options as in PRESETS plus step/far (background: far is the tolerance), outlineColour [r,g,b].
  *  Returns { out, grid, palette, notes } where grid is the cell size used (or null for a fixed width). */
 export function clean(img, o) {
   const notes = [];
@@ -397,7 +460,8 @@ export function clean(img, o) {
   if (o.removeBg) src = cutOut(img, { step: o.step ?? 34, far: o.far ?? 120 });
   let grid = null, target;
   if (o.size === "auto") {
-    const g = detectGrid(src);
+    let g = detectGrid(src);
+    if (!gridOk(g) && src !== img) { const g2 = detectGrid(img); if (gridOk(g2)) g = g2; }
     if (gridOk(g)) {
       grid = g; target = g;
       notes.push(g.conf >= GRID_MIN ? `Found a ${g.sx}×${g.sy} px grid (match ${Math.round(g.conf * 100)}%).`
@@ -412,8 +476,19 @@ export function clean(img, o) {
   } else {
     target = { width: o.width };
   }
-  const palette = medianCut(src, o.colours);
-  let out = downscale(src, target, palette, o.cover);
+  // With a grid, the background comes off after the cells are clean (see cutCells): a blurred edge can't lead the cut
+  // into a dark outline. The pixel-level cut is the fallback, and stays for sources that come already cut out.
+  let solid = true;
+  for (let i = 3; i < img.d.length && solid; i += 4) if (img.d[i] < 128) solid = false;
+  const cells = !!(o.removeBg && grid && solid);
+  const base = cells ? img : src;
+  const palette = medianCut(grid ? cellCores(base, grid) : base, o.colours + (cells ? 1 : 0));
+  let out = downscale(base, target, palette, o.cover);
+  if (cells) {
+    out = cutCells(out, { near: o.near ?? Math.round((o.far ?? 120) / 3) });
+    // the background had a palette slot of its own; if it shared one with the sprite, trim back to the colours asked for
+    if (usedColours(out).length > o.colours) { const p = medianCut(out, o.colours); out = downscale(out, { sx: 1, ox: 0, sy: 1, oy: 0 }, p, 0.5); }
+  }
   if (o.despeckle) out = despeckle(out);
   if (o.specks) out = dropSpecks(out, 0.15);
   if (o.trim) out = trim(out);

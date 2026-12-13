@@ -7,7 +7,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 |------|--------------|
 | [Pixel Grid Cleaner](pixel-cleaner/) | Turns AI-made, upscaled or painted art into clean pixel-art sprites: finds the hidden pixel grid, removes the background, limits the palette, cleans stray pixels and adds an outline (skipped when the art already has one). Cell size and grid shift can be set by hand when the guess is off. Drop several images at once for a batch ZIP. |
 | [Credits Builder](credits-builder/) | Point it at your asset folder (or zips): it reads every licence and readme, flags non-commercial, share-alike and unclear packs, shows the sentence behind each verdict, and writes a credits page, Markdown, in-game credits text and a CSV licence report, by creator or by type (art, sound, music, fonts). Packs without a licence file can be added by hand, and each pack takes a note. |
-| [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. It guesses the frame size and which way each row faces (check it), you correct what it got wrong, fill a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorder rows for your engine, enlarge or pad frames, and export the sheet with frame JSON and Unity / Godot import notes. |
+| [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. It guesses the frame size and reads which way each row faces from the art (the profiles, the face, what trails behind), flags any pair it can't tell apart with a one-click swap, lets you correct anything by hand, fills a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorders rows for your engine, enlarges or pads frames, and exports the sheet with frame JSON and Unity / Godot import notes. |
 | [Planet Forge](planet-forge/) | Seamless planet textures and spinning pixel planets. Pick a kind (terran, ocean, jungle, desert, ice, cratered rock, lava, storm, toxic, crystal, gas giant), a seed and colours; export a wrap-ready equirectangular texture for 3D spheres, a height map, a cloud layer, a spinning sprite sheet with frame JSON and a normal map, and an animated GIF. Sprites can have rings and up to three moons. |
 | [Storefront Maker](storefront/) | Turns a folder (or zip) of sprites into store page art for an asset pack: a cover at itch.io, social, square, wide or card size (click sprites to pin them to it; your own backdrop and logo), an animated GIF of the pack's animations, a preview sheet per sub-folder, a labelled contact sheet of everything, and a contents listing to paste. Animation sheets show their first frame. Five themes, four fonts. |
 | [Star Map Kit](star-map-kit/) | A small Python script (no installs) that turns a JSON list of your games or projects into a static website whose home page is a turning star map: each world a seeded planet in a coloured sector, with a scan panel on hover, its own page, and a credits page. A World Editor in the browser fills in the JSON with forms and a planet preview, and the build lists every mistake at once. Four themes; works from disk, with scripts off, and with motion turned off. |
@@ -49,15 +49,20 @@ npm test        # node --test: tool tests + a scan for private names and paths
 
 ## Pixel Grid Cleaner: how it works
 
-1. **Background**: flood fill from the image border. A pixel joins the background when it is close to the neighbour it was
-   reached from (so soft gradients are followed) and not too far from the border colour. The largest shape is kept, plus any
-   shape at least 12% of its size.
-2. **Grid**: an edge-strength signal per column and per row is correlated against a comb with one tooth per grid line, for
-   every cell size from 2 to 64 px in 0.05 px steps and every offset. The best match wins; below a calibrated threshold the
-   tool falls back to a fixed output width.
-3. **Palette**: median cut (splitting the box with the most squared error at its mean), refined with k-means.
-4. **Downscale**: each output pixel takes the most common palette colour in its source cell, never an average, so no muddy
-   in-between colours appear. A cell is transparent unless enough of it is opaque.
+1. **Grid**: an edge-strength signal per column and per row is correlated against a comb with one tooth per grid line, for
+   every cell size from 2 px up in 0.05 px steps and every offset. Pixels are square, so both axes are scored at the same
+   size and the weaker one counts, and a sprite is at least 8 cells across, so its own outline can't pass for a grid. A
+   blurry source scores low even at the right size; it is accepted when the cells are clearly flatter than cells shifted
+   half a cell. Below that, the tool falls back to a fixed output width.
+2. **Palette**: median cut (splitting the box with the most squared error at its mean), refined with k-means, over the
+   middle of each cell only: on a blurry source the rim of a cell is a blend of its neighbours, not a real colour.
+3. **Downscale**: each output pixel takes the most common palette colour in the middle of its source cell, never an
+   average, so no muddy in-between colours appear. A cell is transparent unless enough of it is opaque.
+4. **Background**: with a grid, the background comes off the clean cells: flood fill from the border through cells close
+   to the border's commonest colour. Each cell is one crisp colour by then, so a dark outline on a dark background is not
+   eaten along a blurred edge. A rim cell that is a blend of the background and a dark outline (a halo) goes too. The
+   largest shape is kept, plus any shape at least 12% of its size. Without a grid, or on a source that is already cut
+   out, a pixel-level flood fill follows soft gradients from the border instead.
 5. **Tidy-up**: lone pixels take the colour most of their neighbours share; small stray islands are removed; the sprite is
    trimmed and given a one-pixel outline.
 
@@ -67,8 +72,12 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
 
 1. **Frame size**: guessed from evenly spaced transparent gutters between frames, else from common layouts (3×4, 4×4, 6×4,
    8×4, 9×4 ...) that divide the sheet exactly with walker-shaped frames. Offset and gaps can be set by hand.
-2. **Rows**: the tool guesses which way each row faces by finding the two rows that are mirror images of each other (left and right) and reading the usual row orders from where they sit; you check it and say otherwise. The output follows a row order (RPG Maker style, LPC, and others); a missing
-   left or right is the opposite row flipped.
+2. **Rows**: the tool reads which way each row faces from the art. Side views are profiles, far from their own mirror
+   image, while front and back views are nearly symmetric, so the most lopsided rows are the sides. Colours that show from
+   the front and the side but not from behind (a face) mark the down row. In a profile the face sits in front and hair or
+   a cape trails behind, which tells left from right. When a cue is weak or the cues disagree, the tool says which pair
+   to check, and one click swaps it. The output follows a row order (RPG Maker style, LPC, and others); a missing left or
+   right is the opposite row flipped.
 3. **Mirror check**: a side view is a profile, so it is never symmetric. The tool checks the *front and back* views instead,
    taking each row's most symmetric frame (the standing pose, so a lifted leg mid-step doesn't count). If that frame is
    still one-sided, the character carries something on one side and the mirrored row will show it on the wrong side.
