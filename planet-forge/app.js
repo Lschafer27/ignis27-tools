@@ -126,7 +126,7 @@ function drawMaps() {
   toCanvas(heightImage(surface), $("[data-heights]"));
 }
 function sizePlanet() {
-  const cv = $("[data-planet]"), S = st.s.size, z = Math.max(1, Math.min(st.zoom, Math.floor(520 / S)));
+  const cv = $("[data-planet]"), S = st.s.size, z = Math.max(1, Math.min(st.zoom, Math.floor(Math.max(320, Math.min(640, innerHeight - 330)) / S)));
   cv.width = S; cv.height = S; cv.style.width = cv.style.height = S * z + "px";
   $("[data-zoom-out]").textContent = z + "×";
 }
@@ -214,3 +214,10 @@ kindDefaults();
 showControls();
 $("[data-name]").placeholder = "uses the seed";
 regen();
+
+// fold the console away to see the planet alone
+const fold = $("[data-fold]");
+fold.addEventListener("click", () => {
+  const open = !document.body.classList.toggle("folded");
+  fold.setAttribute("aria-expanded", String(open));
+});
