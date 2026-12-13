@@ -210,7 +210,7 @@ function showPlay() { playBtn.textContent = st.playing ? "Pause" : "Play"; playB
 playBtn.addEventListener("click", () => { st.playing = !st.playing; showPlay(); });
 showPlay();
 $("[data-fps]").addEventListener("input", (e) => { st.fps = Number(e.target.value); $("[data-fps-out]").textContent = st.fps; });
-$("[data-zoom]").addEventListener("input", (e) => { st.zoom = Number(e.target.value); $("[data-zoom-out]").textContent = st.zoom + "×"; walkers(); });
+$("[data-zoom]").addEventListener("input", (e) => { st.zoom = Number(e.target.value); $("[data-zoom-out]").textContent = st.zoom + "x"; walkers(); });
 
 // ---- export ------------------------------------------------------------------------------------------------------
 function scaled(img, s) {
@@ -242,9 +242,9 @@ $("[data-save-zip]").addEventListener("click", async () => {
 });
 
 // ---- drop / paste / demo -----------------------------------------------------------------------------------------
-$("[data-open]").addEventListener("change", (e) => openFile(e.target.files[0]));
+for (const inp of document.querySelectorAll("[data-open], [data-open-2]")) inp.addEventListener("change", (e) => { openFile(e.target.files[0]); e.target.value = ""; });
 addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
 addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); openFile(e.dataTransfer.files[0]); });
 addEventListener("paste", (e) => { const f = [...e.clipboardData.files][0]; if (f) openFile(f); });
-$("[data-demo]").addEventListener("click", () => { const d = demoSheet(); load(new ImageData(d.img.data, d.img.width, d.img.height), d.name, d); });
+for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => { const d = demoSheet(); load(new ImageData(d.img.data, d.img.width, d.img.height), d.name, d); });
