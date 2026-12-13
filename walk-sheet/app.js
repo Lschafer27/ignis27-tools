@@ -126,7 +126,8 @@ function update() {
   src.width = st.img.width * sc; src.height = st.img.height * sc; src.style.width = src.width + "px"; src.style.height = src.height + "px";
   const x = src.getContext("2d"); x.imageSmoothingEnabled = false;
   const tmp = document.createElement("canvas"); put(tmp, st.img, 1); x.drawImage(tmp, 0, 0, src.width, src.height);
-  x.strokeStyle = "rgba(111,211,255,.55)"; x.lineWidth = 1; x.font = "11px ui-monospace, monospace"; x.fillStyle = "#ff9a4a";
+  const css = getComputedStyle(document.documentElement), v = (n, d) => css.getPropertyValue(n).trim() || d;
+  x.strokeStyle = v("--grid-line", "rgba(111,211,255,.55)"); x.lineWidth = 1; x.font = "11px ui-monospace, monospace"; x.fillStyle = v("--accent", "#ff9a4a");
   for (let r = 0; r < gr.rows; r++) for (let c = 0; c < gr.cols; c++) {
     const f = frameRect(gr, r, c);
     x.strokeRect(f.x * sc + 0.5, f.y * sc + 0.5, f.w * sc - 1, f.h * sc - 1);

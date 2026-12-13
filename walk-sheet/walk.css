@@ -1,21 +1,38 @@
+/* Theme: Dungeon. Mossy greens and torch gold with a pixel serif, square corners: an old RPG's menus. */
+@font-face { font-family: "Not Jam Serif"; src: url("../shared/fonts/NotJamSerif.woff") format("woff"); font-display: swap; }
+:root {
+  --base: #0f170f; --base-2: #172219; --panel: #19271b; --panel-2: #213424;
+  --line: rgba(222, 190, 112, .22); --line-strong: rgba(232, 184, 74, .7);
+  --text: #f0e8d0; --muted: #aab28e; --accent: #e8b84a; --accent-2: #9ad46e; --on-accent: #231904;
+  --ok: #8fd66a; --warn: #f0c050; --bad: #ff7a6a;
+  --soft: rgba(25, 39, 27, .75); --sunk: #0c130c; --canvas-bg: #0c130c; --check-a: #172219; --check-b: #1f2e21;
+  --topbar: #0b110b; --glow: radial-gradient(900px 500px at 15% -10%, #24381f 0%, transparent 60%);
+  --font-head: "Not Jam Serif", Georgia, serif; --head-track: .02em; --h1-size: 24px; --h2-size: 24px; --h2-case: none;
+  --radius: 0; --grid-line: rgba(232, 184, 74, .5);
+}
+h1, h2, .topbar .brand { font-weight: 400; -webkit-font-smoothing: none; }
+.topbar .brand { font-size: 24px; }
+.btn { border-width: 2px; }
+.controls section { border-bottom: 2px solid var(--line); padding-bottom: 14px; }
+
 body { display: flex; flex-direction: column; height: 100vh; }
 .app { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; overflow: hidden; }
-.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: rgba(18, 20, 44, .6); }
+.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: var(--soft); }
 .controls section { margin-bottom: 20px; }
 .file-btn, .wide { width: 100%; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .pair .field { margin-bottom: 8px; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .rows li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 10px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--base-2); }
-.rows canvas { background: #1d2040; border-radius: 3px; }
+.rows canvas { background: var(--canvas-bg); border-radius: 3px; }
 .export .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .export .row .btn { flex: 1; }
 .export .scale { margin: 0; width: 80px; }
 
 .stage { display: flex; flex-direction: column; padding: 16px; gap: 14px; min-width: 0; overflow-y: auto; }
 .empty { flex: 1; display: grid; place-items: center; }
-.drop { max-width: 520px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: rgba(18, 20, 44, .5); }
-.drop .big { font-family: "Orbitron", monospace; font-size: 18px; }
+.drop { max-width: 520px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: var(--soft); }
+.drop .big { font-family: var(--font-head); font-size: 18px; }
 body.dragging .drop, body.dragging [data-work] { outline: 2px dashed var(--accent); outline-offset: 4px; }
 
 .walk-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -36,7 +53,7 @@ body.dragging .drop, body.dragging [data-work] { outline: 2px dashed var(--accen
 .view .canvas-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: auto; display: grid; place-items: center; min-height: 240px; padding: 10px; }
 .canvas-wrap canvas { display: block; }
 .notes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
-.notes li { padding: 6px 10px; border-left: 3px solid var(--line); background: rgba(18, 20, 44, .5); }
+.notes li { padding: 6px 10px; border-left: 3px solid var(--line); background: var(--soft); }
 .notes li.ok { border-color: var(--ok); }
 .notes li.warn { border-color: var(--warn); }
 .foot { padding: 10px 18px; border-top: 1px solid var(--line); }

@@ -1,6 +1,18 @@
+/* Theme: Deep space. Ink-violet void, nebula purple and cyan, round corners and Orbitron. */
+:root {
+  --base: #07061a; --base-2: #100d2a; --panel: #120f31; --panel-2: #1a1642;
+  --line: rgba(172, 140, 255, .2); --line-strong: rgba(180, 140, 255, .65);
+  --text: #eceaff; --muted: #a6a1cf; --accent: #b48cff; --accent-2: #5ee6d8; --on-accent: #170a35;
+  --soft: rgba(18, 15, 49, .6); --sunk: #05041a; --canvas-bg: #05041a; --check-a: #100d2a; --check-b: #19143d;
+  --topbar: rgba(7, 6, 26, .85);
+  --glow: radial-gradient(900px 520px at 80% -10%, #2a1858 0%, transparent 60%), radial-gradient(700px 400px at 0% 100%, #0d2b3a 0%, transparent 60%);
+  --radius: 999px; --grid-line: rgba(94, 230, 216, .5);
+}
+select, input[type="number"], input[type="text"] { border-radius: 8px; }
+
 body { display: flex; flex-direction: column; height: 100vh; }
 .app { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; overflow: hidden; }
-.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: rgba(18, 20, 44, .6); }
+.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: var(--soft); }
 .controls section { margin-bottom: 20px; }
 .wide { width: 100%; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -26,7 +38,7 @@ body { display: flex; flex-direction: column; height: 100vh; }
 .side-views { display: grid; gap: 14px; min-width: 0; }
 .view { margin: 0; display: flex; flex-direction: column; min-width: 0; }
 .view figcaption { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-.view .canvas-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: auto; padding: 8px; background: #0b0c1e; }
+.view .canvas-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: auto; padding: 8px; background: var(--canvas-bg); }
 .view .canvas-wrap canvas { display: block; max-width: 100%; height: auto; }
 .sheet-wrap { display: grid; place-items: center; }
 .sheet-wrap canvas { max-width: none !important; }

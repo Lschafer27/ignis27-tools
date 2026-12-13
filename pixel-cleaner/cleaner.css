@@ -1,7 +1,23 @@
+/* Theme: Workbench. A bright, clean bench in white and teal: the art is the colourful part. */
+:root {
+  --base: #eef1f5; --base-2: #ffffff; --panel: #ffffff; --panel-2: #f3f5f9;
+  --line: rgba(28, 44, 72, .14); --line-strong: rgba(15, 157, 138, .6);
+  --text: #1c2430; --muted: #5b6676; --accent: #0f9d8a; --accent-2: #3657d6; --on-accent: #ffffff;
+  --ok: #138a52; --warn: #a86400; --bad: #c62828;
+  --soft: #f8fafc; --sunk: #e8ecf2; --canvas-bg: #f6f8fb; --check-a: #eef1f5; --check-b: #dde3eb;
+  --topbar: #ffffff; --glow: linear-gradient(#eef1f5, #e6ebf2);
+  --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-head: system-ui, "Segoe UI", Roboto, sans-serif; --head-track: 0; --h1-size: 17px; --h2-size: 12.5px; --h2-case: uppercase;
+  --radius: 8px; --grid-line: rgba(54, 87, 214, .45);
+  color-scheme: light;
+}
+h1, h2, .topbar .brand { font-weight: 700; }
+.btn { box-shadow: 0 1px 2px rgba(28, 44, 72, .08); }
+
 body { display: flex; flex-direction: column; height: 100vh; }
 .app { overflow: hidden; }
 .app { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
-.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: rgba(18, 20, 44, .6); }
+.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: var(--soft); }
 .controls section { margin-bottom: 20px; }
 .file-btn { width: 100%; }
 fieldset.field { border: 0; padding: 0; margin: 0 0 10px; }
@@ -17,8 +33,8 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 10px; }
 
 .stage { display: flex; flex-direction: column; padding: 16px; gap: 14px; min-width: 0; overflow-y: auto; }
 .empty { flex: 1; display: grid; place-items: center; }
-.drop { max-width: 520px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: rgba(18, 20, 44, .5); }
-.drop .big { font-family: "Orbitron", monospace; font-size: 18px; }
+.drop { max-width: 520px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: var(--soft); }
+.drop .big { font-family: var(--font-head); font-size: 18px; }
 body.dragging .drop, body.dragging .views { border-color: var(--accent); outline: 2px dashed var(--accent); outline-offset: 4px; }
 .views { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 420px; }
 .view { margin: 0; display: flex; flex-direction: column; min-width: 0; }

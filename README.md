@@ -100,7 +100,13 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
 4. **Words**: the subtitle comes from the counts and the pixel grid most frames share ("Game Asset Pack | 515 sprites |
    16 px grid"). The listing gives counts, image sizes and animated sheets per group, and the file list for packs up to 400 files.
 
+## Looks
+
+The tools share one skeleton (`shared/tool.css`): layout, controls and buttons, all drawn from CSS variables. Each tool
+sets its own theme at the top of its stylesheet: Workbench (Pixel Grid Cleaner), Ledger (Credits Builder), Dungeon (Walk
+Sheet Studio), Deep space (Planet Forge) and Market stall (Storefront Maker).
+
 ## Licence
 
 Code: MIT (see [LICENSE](LICENSE)). The Orbitron font in `shared/fonts` is by Matt McInerney and The League of Moveable Type,
-under the SIL Open Font License 1.1 (`shared/fonts/OFL-Orbitron.txt`).
+under the SIL Open Font License 1.1 (`shared/fonts/OFL-Orbitron.txt`). Not Jam Serif in `shared/fonts` is by Not Jam, released as CC0 (public domain).

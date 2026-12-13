@@ -1,6 +1,19 @@
+/* Theme: Market stall. Warm brown and coral with soft round corners and a friendly sans: a shop front. */
+:root {
+  --base: #1b1310; --base-2: #261b16; --panel: #2a1e18; --panel-2: #35261f;
+  --line: rgba(255, 170, 120, .18); --line-strong: rgba(255, 122, 89, .65);
+  --text: #fbeee4; --muted: #c6a897; --accent: #ff7a59; --accent-2: #ffc65a; --on-accent: #2a0d05;
+  --soft: rgba(42, 30, 24, .7); --sunk: #140e0b; --canvas-bg: #140e0b; --check-a: #261b16; --check-b: #30221c;
+  --topbar: #140e0b; --glow: radial-gradient(1000px 520px at 50% -20%, #3a2016 0%, transparent 60%);
+  --font-body: "Trebuchet MS", system-ui, "Segoe UI", sans-serif; --body-size: 14px;
+  --font-head: "Trebuchet MS", system-ui, sans-serif; --head-track: .01em; --h1-size: 19px; --h2-size: 14px; --h2-case: none;
+  --radius: 12px; --grid-line: rgba(255, 198, 90, .5);
+}
+h1, h2, .topbar .brand { font-weight: 700; }
+
 body { display: flex; flex-direction: column; height: 100vh; }
 .app { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; overflow: hidden; }
-.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: rgba(18, 20, 44, .6); }
+.controls { border-right: 1px solid var(--line); padding: 16px 18px; overflow-y: auto; background: var(--soft); }
 .controls section { margin-bottom: 20px; }
 .wide { width: 100%; }
 .mt { margin-top: 8px; }
@@ -16,14 +29,14 @@ body { display: flex; flex-direction: column; height: 100vh; }
 
 .stage { display: flex; flex-direction: column; padding: 16px; gap: 14px; min-width: 0; overflow-y: auto; }
 .empty { flex: 1; display: grid; place-items: center; }
-.drop { max-width: 540px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: rgba(18, 20, 44, .5); }
-.drop .big { font-family: "Orbitron", monospace; font-size: 18px; }
+.drop { max-width: 540px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 40px 32px; background: var(--soft); }
+.drop .big { font-family: var(--font-head); font-size: 18px; }
 body.dragging .drop, body.dragging [data-work] { outline: 2px dashed var(--accent); outline-offset: 4px; }
 
 .cover-row { display: grid; grid-template-columns: auto minmax(260px, 1fr); gap: 16px; align-items: start; }
 .view { margin: 0; display: flex; flex-direction: column; min-width: 0; }
 .view figcaption { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-.view .canvas-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0b0c1e; line-height: 0; }
+.view .canvas-wrap { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--canvas-bg); line-height: 0; }
 .view canvas { display: block; max-width: 100%; height: auto; }
 [data-cover] { width: 630px; }
 .listing textarea { min-height: 500px; resize: vertical; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--text); background: var(--base-2);

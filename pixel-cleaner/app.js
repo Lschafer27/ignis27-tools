@@ -155,7 +155,7 @@ function drawGrid() {
   ov.style.left = src.offsetLeft + "px"; ov.style.top = src.offsetTop + "px";
   ov.style.width = W + "px"; ov.style.height = H + "px";
   const ctx = ov.getContext("2d");
-  ctx.strokeStyle = "rgba(111, 211, 255, 0.55)";
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--grid-line").trim() || "rgba(111, 211, 255, 0.55)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = g.ox % g.sx; x <= f.img.w; x += g.sx) { const p = Math.round(x * k) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, H); }
