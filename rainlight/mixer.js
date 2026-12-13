@@ -1,13 +1,17 @@
-// Rain Window: plays the rendered sounds through Web Audio. Loops run continuously once a knob is first raised (a
-// silent loop costs almost nothing); thunder and chimes are strikes scheduled at random. MIT licence.
-import { RATE, SOUNDS, CHIME_NOTES, renderLoop, renderThunder, renderChime, gainOf, nextEventIn, chimeCluster, rng } from "./core.js";
+// Rainlight's mixer (it began as Rain Window): plays the rendered sounds through Web Audio. Loops run continuously once
+// a slider is first raised (a silent loop costs almost nothing); thunder and chimes are strikes scheduled at random.
+// Rendering a loop takes a moment, so loops are made one at a time with a breath between, and onBusy says when.
+// MIT licence.
+import { RATE, SOUNDS, CHIME_NOTES, renderLoop, renderThunder, renderChime, gainOf, nextEventIn, chimeCluster, rng } from "./ambience.js";
 
 const KIND = Object.fromEntries(SOUNDS.map((s) => [s.id, s.kind]));
 
 export class Engine {
   /** onStrike(id) is called when thunder rolls or the chimes ring, so the window can show it. */
-  constructor(onStrike = () => {}) {
+  constructor(onStrike = () => {}, onBusy = () => {}) {
     this.onStrike = onStrike;
+    this.onBusy = onBusy;
+    this.queue = [];
     this.levels = {};
     this.ctx = null;
     this.channels = {};
@@ -20,29 +24,30 @@ export class Engine {
 
   get started() { return !!this.ctx; }
 
-  /** Must be called from a click or key press: browsers only allow sound after one. */
-  start() {
+  /** Joins the café's audio (ctx, and the node to play into) and starts every sound that is up. */
+  start(ctx, dest) {
     if (!this.ctx) {
-      this.ctx = new AudioContext();
-      this.sleepNode = this.ctx.createGain();
-      this.master = this.ctx.createGain();
-      this.sleepNode.connect(this.master).connect(this.ctx.destination);
+      this.ctx = ctx;
+      this.sleepNode = ctx.createGain();
+      this.master = ctx.createGain();
+      this.sleepNode.connect(this.master).connect(dest);
       this.master.gain.value = this.volume ?? 0.8;
     }
     this.playing = true;
-    void this.ctx.resume();
     for (const [id, v] of Object.entries(this.levels)) this.set(id, v);
   }
 
+  /** Hushes the sounds (the music has its own pause). */
   pause() {
     this.playing = false;
     for (const id of Object.keys(this.timers)) { clearTimeout(this.timers[id]); delete this.timers[id]; }
-    if (this.ctx) void this.ctx.suspend();
+    if (this.master) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
   }
 
   set(id, v) {
     this.levels[id] = v;
     if (!this.ctx || !this.playing) return;
+    this.master.gain.setTargetAtTime(this.volume ?? 0.8, this.ctx.currentTime, 0.2);
     const ch = this.channel(id);
     ch.gain.setTargetAtTime(gainOf(v), this.ctx.currentTime, 0.18);
     if (v <= 0) return;
@@ -52,7 +57,7 @@ export class Engine {
 
   setVolume(v) {
     this.volume = gainOf(v);
-    if (this.master) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.1);
+    if (this.master && this.playing) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.1);
   }
 
   /** The sleep timer's fade (0..1), applied after every channel. */
@@ -78,13 +83,25 @@ export class Engine {
   }
 
   startLoop(id) {
-    if (this.sources[id]) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.buffer(renderLoop(id, 1 + SOUNDS.findIndex((s) => s.id === id)));
-    src.loop = true;
-    src.connect(this.channel(id));
-    src.start(0, this.rnd() * src.buffer.duration);   // a random way in, so two visits never start alike
-    this.sources[id] = src;
+    if (this.sources[id] || this.queue.includes(id)) return;
+    this.queue.push(id);
+    if (this.queue.length === 1) this.renderNext();
+  }
+
+  renderNext() {
+    const id = this.queue[0];
+    if (!id) { this.onBusy(""); return; }
+    this.onBusy(id);
+    setTimeout(() => {          // a breath first, so the page can show that it's brewing
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.buffer(renderLoop(id, 1 + SOUNDS.findIndex((s) => s.id === id)));
+      src.loop = true;
+      src.connect(this.channel(id));
+      src.start(0, this.rnd() * src.buffer.duration);   // a random way in, so two visits never start alike
+      this.sources[id] = src;
+      this.queue.shift();
+      this.renderNext();
+    }, 40);
   }
 
   arm(id) {

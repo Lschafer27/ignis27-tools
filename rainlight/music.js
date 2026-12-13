@@ -1,4 +1,4 @@
-// Night Tape: a lofi radio that composes as it plays. This file is the composer: from a seed it writes a whole track
+// Rainlight's radio (it began as Night Tape): lofi that composes as it plays. This file is the composer: from a seed it writes a whole track
 // (key, tempo, a jazzy chord loop, drums, bass, a little melody, sections that come and go) as a list of notes. It is
 // pure and seeded, so Node tests check the music and the same tape number always plays the same song. MIT licence.
 

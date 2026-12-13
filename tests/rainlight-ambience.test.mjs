@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   RATE, LOOPS, SOUNDS, SOUND_IDS, PRESETS, CHIME_NOTES, renderLoop, renderThunder, renderChime, rms, peak, loopify,
   encodeMix, decodeMix, fullMix, presetName, sleepGain, nextEventIn, chimeCluster, gainOf, rng,
-} from "../rain-window/core.js";
+} from "../rainlight/ambience.js";
 
 const finite = (buf) => buf.every((v) => Number.isFinite(v));
 

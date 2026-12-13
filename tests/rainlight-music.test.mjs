@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compose, plan, chordAt, voice, melodyScale, beatTime, FORM, TOTAL_BARS, PROGRESSIONS, nextSeed, tapeLabel, clock, rng } from "../night-tape/core.js";
+import { compose, plan, chordAt, voice, melodyScale, beatTime, FORM, TOTAL_BARS, PROGRESSIONS, nextSeed, tapeLabel, clock, rng } from "../rainlight/music.js";
 
 const SEEDS = [1, 2, 3, 42, 777, 2024, 4821, 9999];
 

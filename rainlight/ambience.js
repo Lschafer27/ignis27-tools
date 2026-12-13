@@ -1,4 +1,4 @@
-// Rain Window: an ambience mixer whose every sound is made from scratch (noise, filters and envelopes), so there are no
+// Rainlight: the café's ambience, every sound made from scratch (noise, filters and envelopes), so there are no
 // recordings to license and the tool works offline. This file is the pure part: each recipe renders a seamless stereo
 // loop (or a one-shot) into Float32Arrays, with a seeded random so the same seed always gives the same sound. No DOM,
 // no Web Audio: Node tests check every sound. MIT licence.
@@ -257,6 +257,161 @@ function purrChannel(rnd, n) {
   return out;
 }
 
+/** Rain on a tin roof: brighter, ringing drops and a few heavier plinks off the gutter. */
+function tinChannel(rnd, n) {
+  const hiss = filt(filt(pink(n, rnd), "highpass", 900), "lowpass", 9000);
+  for (let i = 0; i < n; i++) hiss[i] *= 0.6;
+  const drops = new Float32Array(n);
+  for (const at of events(rnd, n, 60)) {
+    const f = 2300 + rnd() * 5200, a = 0.1 + 0.6 * rnd() ** 2;
+    ping(drops, at, f, 0.006 + rnd() * 0.02, a);
+    if (rnd() < 0.35) ping(drops, at, f * 1.53, 0.004 + rnd() * 0.01, a * 0.5);   // the sheet's second mode
+  }
+  for (const at of events(rnd, n, 1.6)) ping(drops, at, 420 + rnd() * 380, 0.03 + rnd() * 0.04, 0.35);
+  return mix(hiss, drops, 0.42);
+}
+
+/**
+ * Café murmur: a handful of voices across the room. Each is a buzzing source at its own pitch (with intonation),
+ * shaped into syllables by two formant filters that jump every syllable, in phrases with pauses; then distance
+ * (a low-pass) and a few room reflections turn the words into murmur.
+ */
+function murmurChannel(rnd, n) {
+  const out = new Float32Array(n);
+  for (let v = 0; v < 6; v++) {
+    const noise = white(n, rnd), f1 = new Biquad(), f2 = new Biquad(), tone = drift(rnd, 0.3, 1.2);
+    const base = 95 + rnd() * 140, scale = base > 160 ? 1.18 : 1, near = 0.25 + rnd() * 0.75;
+    let phase = 0, syl = 0, sylLen = 1, talking = rnd() < 0.6, phrase = secs(0.5 + rnd() * 3), env = 0;
+    for (let i = 0; i < n; i++) {
+      if (--phrase <= 0) { talking = !talking; phrase = secs(talking ? 1.2 + rnd() * 3.5 : 0.7 + rnd() * 2.8); }
+      if (--syl <= 0) {
+        sylLen = syl = secs(0.11 + rnd() * 0.17);
+        f1.set("bandpass", (300 + rnd() * 520) * scale, 4);
+        f2.set("bandpass", (900 + rnd() * 1500) * scale, 6);
+      }
+      const shape = talking ? Math.sin(Math.PI * (1 - syl / sylLen)) ** 0.8 : 0;
+      env += (shape - env) * 0.006;
+      phase = (phase + (base * (1 + 0.12 * tone(i / RATE))) / RATE) % 1;
+      const src = (2 * phase - 1) * 0.55 + noise[i] * 0.45;
+      out[i] += (f1.step(src) + 0.55 * f2.step(src)) * env * near;
+    }
+  }
+  const room = filt(out, "lowpass", 2600, 0.6), wet = room.slice();
+  for (const [ms, g] of [[23, 0.5], [41, 0.38], [67, 0.28], [97, 0.18]]) {
+    const d = secs(ms / 1000);
+    for (let i = d; i < n; i++) wet[i] += room[i - d] * g;
+  }
+  return mix(wet, filt(pink(n, rnd), "lowpass", 500), 0.02);
+}
+
+/** Cups and spoons: a china clink now and then, a spoon going round a cup, a saucer set down. */
+function cupsChannel(rnd, n) {
+  const out = filt(pink(n, rnd), "lowpass", 600);
+  for (let i = 0; i < n; i++) out[i] *= 0.01;
+  for (const at of events(rnd, n, 0.45)) {
+    const kind = rnd(), near = 0.3 + rnd() * 0.7;
+    if (kind < 0.5) {                                  // clink: two china partials
+      const f = 2600 + rnd() * 1800;
+      ping(out, at, f, 0.012 + rnd() * 0.02, 0.5 * near);
+      ping(out, at, f * 2.32, 0.006, 0.25 * near);
+      if (rnd() < 0.5) ping(out, Math.min(n - 1, at + secs(0.09 + rnd() * 0.1)), f * 1.04, 0.01, 0.3 * near);
+    } else if (kind < 0.8) {                           // a spoon stirring: quick soft taps
+      const f = 3300 + rnd() * 900, taps = 4 + Math.floor(rnd() * 5);
+      for (let k = 0; k < taps; k++) ping(out, Math.min(n - 1, at + secs(k * (0.14 + rnd() * 0.04))), f * (1 + (rnd() - 0.5) * 0.04), 0.004, 0.22 * near);
+    } else {                                           // a saucer set down: a low knock and a ring
+      ping(out, at, 210 + rnd() * 90, 0.02, 0.6 * near);
+      ping(out, at, 1900 + rnd() * 600, 0.03, 0.2 * near);
+    }
+  }
+  return out;
+}
+
+/** A kettle on a low simmer: a soft roar, and bubbles that pop with a quick rise in pitch. */
+function simmerChannel(rnd, n) {
+  const roar = filt(filt(pink(n, rnd), "bandpass", 700, 0.5), "lowpass", 2400), slow = drift(rnd, 0.05, 0.2);
+  for (let i = 0; i < n; i++) roar[i] *= 0.45 * (0.8 + 0.2 * slow(i / RATE));
+  for (const at of events(rnd, n, 26)) {
+    const f0 = 350 + rnd() * 900, len = secs(0.006 + rnd() * 0.012), a = 0.1 + 0.4 * rnd() ** 2;
+    let ph = 0;
+    for (let i = 0; i < len * 3 && at + i < n; i++) {
+      ph += (2 * Math.PI * f0 * (1 + (i / len) * 0.6)) / RATE;
+      roar[at + i] += Math.sin(ph) * a * Math.exp(-i / len);
+    }
+  }
+  return roar;
+}
+
+/** Pages: a quiet room and, every few seconds, a page turned: a papery swish with a small crinkle at the end. */
+function pagesChannel(rnd, n) {
+  const out = filt(pink(n, rnd), "lowpass", 400);
+  for (let i = 0; i < n; i++) out[i] *= 0.012;
+  for (let t = 1 + rnd() * 2; ; t += 4 + rnd() * 6) {
+    const at = secs(t), len = secs(0.35 + rnd() * 0.3);
+    if (at + len + secs(0.2) >= n) break;
+    const swish = filt(filt(white(len, rnd), "bandpass", 2600 + rnd() * 1600, 0.7), "highpass", 900);
+    for (let i = 0; i < len; i++) { const x = i / len; out[at + i] += swish[i] * Math.sin(Math.PI * x) ** 1.5 * (0.6 + 0.4 * x) * 0.9; }
+    for (let k = 0; k < 6; k++) {
+      const c = at + Math.floor(len * (0.7 + rnd() * 0.4)), cl = secs(0.004);
+      for (let i = 0; i < cl && c + i < n; i++) out[c + i] += (rnd() * 2 - 1) * 0.25 * Math.exp(-i / (cl / 3));
+    }
+  }
+  return out;
+}
+
+/** Typing: bursts of keys at a steady, human pace, a heavier space bar now and then, and pauses to think. */
+function typingChannel(rnd, n) {
+  const out = filt(pink(n, rnd), "lowpass", 400);
+  for (let i = 0; i < n; i++) out[i] *= 0.01;
+  const key = (at, big) => {
+    const len = secs(0.012), body = filt(white(len, rnd), "bandpass", big ? 1500 : 2400 + rnd() * 1400, 1.6);
+    for (let i = 0; i < len && at + i < n; i++) out[at + i] += body[i] * Math.exp(-i / (len / 4)) * (big ? 0.7 : 0.45 + rnd() * 0.25);
+    ping(out, at, big ? 140 : 210 + rnd() * 60, 0.008, big ? 0.35 : 0.18);
+    // the key coming back up
+    const up = at + secs(0.06 + rnd() * 0.03);
+    if (up < n) ping(out, up, 3200 + rnd() * 800, 0.002, 0.08);
+  };
+  for (let t = 0.5 + rnd(); t < n / RATE - 0.5; ) {
+    const burst = 1.5 + rnd() * 4;
+    for (let s = 0; s < burst; s += 0.09 + rnd() * 0.12) key(secs(t + s), rnd() < 0.12);
+    t += burst + 1 + rnd() * 3.5;
+  }
+  return out;
+}
+
+/** A desk fan: air (soft noise, gently pulsing with the blades) and a faint motor hum. */
+function fanChannel(rnd, n) {
+  const air = filt(filt(pink(n, rnd), "lowpass", 1400), "highpass", 80), w = (2 * Math.PI) / RATE;
+  for (let i = 0; i < n; i++) {
+    const blade = 0.9 + 0.1 * Math.sin(w * 12.5 * i);
+    air[i] = air[i] * blade * 0.9 + (Math.sin(w * 100 * i) * 0.6 + Math.sin(w * 200 * i) * 0.25 + Math.sin(w * 300 * i) * 0.1) * 0.012;
+  }
+  return air;
+}
+
+/** Dawn birds: a few singers, each with its own song (a run of chirps that sweep up, down or warble), far and near. */
+function birdsChannel(rnd, n) {
+  const out = filt(filt(pink(n, rnd), "highpass", 300), "lowpass", 2000);
+  for (let i = 0; i < n; i++) out[i] *= 0.025;
+  const singers = Array.from({ length: 4 }, () => ({
+    f: 2200 + rnd() * 2600, sweep: (rnd() - 0.4) * 1.2, notes: 2 + Math.floor(rnd() * 5), gap: 0.06 + rnd() * 0.1,
+    len: 0.04 + rnd() * 0.08, warble: rnd() < 0.4 ? 30 + rnd() * 40 : 0, near: 0.25 + rnd() * 0.75, every: 2 + rnd() * 5,
+  }));
+  for (const b of singers) {
+    for (let t = rnd() * b.every; t < n / RATE - 1.2; t += b.every * (0.6 + rnd() * 0.8)) {
+      for (let k = 0; k < b.notes; k++) {
+        const at = secs(t + k * (b.len + b.gap)), len = secs(b.len * (0.8 + rnd() * 0.4)), f0 = b.f * (1 + (rnd() - 0.5) * 0.08);
+        let ph = 0;
+        for (let i = 0; i < len && at + i < n; i++) {
+          const x = i / len, f = f0 * (1 + b.sweep * (x - 0.5)) * (1 + (b.warble ? 0.05 * Math.sin((2 * Math.PI * b.warble * i) / RATE) : 0));
+          ph += (2 * Math.PI * f) / RATE;
+          out[at + i] += Math.sin(ph) * Math.sin(Math.PI * x) ** 2 * 0.3 * b.near;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 /** Stereo loops. Each recipe gets its own seed; left and right differ so the sound has width. */
 export const LOOPS = {
   rain: { seconds: 12, rms: 0.12, render: (rnd, n) => [rainChannel(rnd, n), rainChannel(rnd, n)] },
@@ -268,7 +423,14 @@ export const LOOPS = {
   clock: { seconds: 2, rms: 0.035, fade: 0, render: (rnd) => { const a = clockLoop(rnd); return [a, a.slice()]; } },
   purr: { seconds: 6.4, rms: 0.12, fade: 0, render: (rnd, n) => { const a = purrChannel(rnd, n); return [a, a.slice()]; } },
   brown: { seconds: 10, rms: 0.14, render: (rnd, n) => [filt(brown(n, rnd), "highpass", 25), filt(brown(n, rnd), "highpass", 25)] },
-  pink: { seconds: 10, rms: 0.1, render: (rnd, n) => [pink(n, rnd), pink(n, rnd)] },
+  tin: { seconds: 12, rms: 0.11, render: (rnd, n) => [tinChannel(rnd, n), tinChannel(rnd, n)] },
+  murmur: { seconds: 16, rms: 0.09, render: (rnd, n) => { const a = murmurChannel(rnd, n), b = murmurChannel(rnd, n); return [mix(a.slice(), b, 0.35), mix(b, a, 0.35)]; } },
+  cups: { seconds: 30, rms: 0.014, render: (rnd, n) => [cupsChannel(rnd, n), cupsChannel(rnd, n)] },
+  simmer: { seconds: 12, rms: 0.08, render: (rnd, n) => [simmerChannel(rnd, n), simmerChannel(rnd, n)] },
+  pages: { seconds: 30, rms: 0.03, render: (rnd, n) => { const a = pagesChannel(rnd, n); return [a, mix(a.slice(), filt(pink(n, rnd), "lowpass", 400), 0.01)]; } },
+  typing: { seconds: 24, rms: 0.04, render: (rnd, n) => { const a = typingChannel(rnd, n); return [a, a.slice()]; } },
+  fan: { seconds: 8, rms: 0.08, render: (rnd, n) => [fanChannel(rnd, n), fanChannel(rnd, n)] },
+  birds: { seconds: 30, rms: 0.05, render: (rnd, n) => [birdsChannel(rnd, n), birdsChannel(rnd, n)] },
 };
 
 /** Renders one loop: { l, r } of exactly seconds × RATE samples, seamless end to start. */
@@ -319,31 +481,42 @@ export function renderChime(note, seed = 1) {
 
 // ---- the mixer ----
 
-/** Every sound on the windowsill. `kind` loop = plays continuously; events = scheduled strikes. */
+/** Every sound in the café, in the menu board's four groups. `kind` loop = plays continuously; events = strikes. */
 export const SOUNDS = [
-  { id: "rain", label: "Rain", group: "Weather", kind: "loop", hint: "Steady rain, and drops on the glass" },
-  { id: "thunder", label: "Thunder", group: "Weather", kind: "events", hint: "Distant rumbles now and then" },
-  { id: "wind", label: "Wind", group: "Weather", kind: "loop", hint: "Gusts round the house" },
-  { id: "waves", label: "Waves", group: "Water", kind: "loop", hint: "Slow swells on a beach" },
-  { id: "stream", label: "Stream", group: "Water", kind: "loop", hint: "Water over stones" },
-  { id: "fire", label: "Fireplace", group: "Indoors", kind: "loop", hint: "Low rumble and crackles" },
-  { id: "clock", label: "Clock", group: "Indoors", kind: "loop", hint: "Tick, tock" },
-  { id: "purr", label: "Cat purr", group: "Indoors", kind: "loop", hint: "A cat asleep on the sill" },
+  { id: "rain", label: "Rain on the glass", group: "Rain", kind: "loop", hint: "Steady rain, and drops on the window" },
+  { id: "tin", label: "Rain on a tin roof", group: "Rain", kind: "loop", hint: "Brighter, ringing drops overhead" },
+  { id: "thunder", label: "Distant thunder", group: "Rain", kind: "events", hint: "Rumbles now and then" },
+  { id: "wind", label: "Wind", group: "Rain", kind: "loop", hint: "Gusts round the building" },
+  { id: "murmur", label: "Café murmur", group: "Café", kind: "loop", hint: "Quiet talk across the room" },
+  { id: "cups", label: "Cups and spoons", group: "Café", kind: "loop", hint: "Clinks, stirring, a saucer set down" },
+  { id: "simmer", label: "Kettle simmering", group: "Café", kind: "loop", hint: "Soft roar and bubbles" },
+  { id: "pages", label: "Pages turning", group: "Café", kind: "loop", hint: "Someone reading nearby" },
+  { id: "typing", label: "Typing", group: "Café", kind: "loop", hint: "Keys, in bursts" },
+  { id: "clock", label: "Clock", group: "Café", kind: "loop", hint: "Tick, tock" },
+  { id: "fire", label: "Fireplace", group: "Cosy", kind: "loop", hint: "Low rumble and crackles" },
+  { id: "purr", label: "Cat purring", group: "Cosy", kind: "loop", hint: "The café cat, asleep on the sill" },
+  { id: "fan", label: "Fan hum", group: "Cosy", kind: "loop", hint: "Air and a faint motor" },
+  { id: "brown", label: "Brown noise", group: "Cosy", kind: "loop", hint: "Deep and soft, for focus" },
+  { id: "stream", label: "A little stream", group: "Outside", kind: "loop", hint: "Water over stones" },
+  { id: "waves", label: "Waves on the shore", group: "Outside", kind: "loop", hint: "Slow swells on a beach" },
+  { id: "birds", label: "Dawn birds", group: "Outside", kind: "loop", hint: "A few singers, near and far" },
+  { id: "crickets", label: "Night crickets", group: "Outside", kind: "loop", hint: "A summer night" },
   { id: "chimes", label: "Wind chimes", group: "Outside", kind: "events", hint: "Now and then, in a breeze" },
-  { id: "crickets", label: "Crickets", group: "Outside", kind: "loop", hint: "A summer night" },
-  { id: "brown", label: "Brown noise", group: "Noise", kind: "loop", hint: "Deep and soft, for focus" },
-  { id: "pink", label: "Pink noise", group: "Noise", kind: "loop", hint: "Brighter, like a fan" },
 ];
 
 export const SOUND_IDS = SOUNDS.map((s) => s.id);
+export const GROUPS = [...new Set(SOUNDS.map((s) => s.group))];
 
+/** The specials board: each sets the sounds, and the view and time of day that go with them. */
 export const PRESETS = [
-  { id: "rainy-study", name: "Rainy study", mix: { rain: 0.7, thunder: 0.3, clock: 0.35 } },
-  { id: "cabin", name: "Cabin fire", mix: { fire: 0.75, wind: 0.45, purr: 0.3 } },
-  { id: "seaside", name: "Seaside night", mix: { waves: 0.7, crickets: 0.35, wind: 0.2, chimes: 0.25 } },
-  { id: "forest", name: "Forest stream", mix: { stream: 0.7, crickets: 0.25, wind: 0.3, chimes: 0.15 } },
-  { id: "focus", name: "Deep focus", mix: { brown: 0.6, rain: 0.25 } },
-  { id: "cat-nap", name: "Cat nap", mix: { purr: 0.65, rain: 0.4, fire: 0.3 } },
+  { id: "rainy-study", name: "Rainy study", view: "street", time: "night", mix: { rain: 0.65, murmur: 0.25, pages: 0.35, clock: 0.3 } },
+  { id: "espresso", name: "Late espresso", view: "canal", time: "night", mix: { rain: 0.45, murmur: 0.5, cups: 0.45, simmer: 0.3 } },
+  { id: "fireside", name: "Fireside reading", view: "snow", time: "night", mix: { fire: 0.7, wind: 0.4, pages: 0.3, purr: 0.3 } },
+  { id: "seaside", name: "Seaside night", view: "shore", time: "night", mix: { waves: 0.7, crickets: 0.35, wind: 0.2, chimes: 0.25 } },
+  { id: "forest-morning", name: "Forest morning", view: "pines", time: "morning", mix: { birds: 0.6, stream: 0.5, wind: 0.2 } },
+  { id: "tin-roof", name: "Storm on the roof", view: "meadow", time: "dusk", mix: { tin: 0.6, thunder: 0.45, wind: 0.35, fire: 0.3 } },
+  { id: "deep-focus", name: "Deep focus", view: "lake", time: "day", mix: { brown: 0.55, rain: 0.3, typing: 0.25 } },
+  { id: "summer-porch", name: "Summer porch", view: "meadow", time: "night", mix: { crickets: 0.6, chimes: 0.3, fan: 0.35 } },
 ];
 
 /** Knob position 0..1 → gain. Squared, so the bottom of the knob is fine-grained and quiet. */

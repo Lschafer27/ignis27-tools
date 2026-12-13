@@ -15,9 +15,8 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 8 | **Ignis Unity Kit** | Unity package (UPM) + web editor | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Built: v0.1 |
 | 9 | **Real World Terminal** | Web app (works offline) | PixelHub's offline life tools | Built: v0.1 |
 | 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
-| 11 | **Rain Window** | Web app (works offline) | the Odditorium ASMR mixer; sounds re-made as synthesis so they can be shared | Built: v0.1 + offline build |
-| 12 | **Night Tape** | Web app (works offline) | the hub lofi radio; music generated, not the licensed tracks | Built: v0.1 + offline build |
-| 13 | **Doodle Desk** | Web app (works offline) | the Chapterhouse Sketch Studio | Built: v0.1 + offline build |
+| 11 | **Rainlight** | Web app (works offline) | the Odditorium café room, the ambience mixer and the hub lofi radio; sounds, music and views all generated so they can be shared | Built: v0.1 + offline build |
+| 12 | **Doodle Desk** | Web app (works offline) | the Chapterhouse Sketch Studio | Built: v0.1 + offline build |
 
 ## Rules for every tool
 
@@ -71,19 +70,15 @@ Settings, plus a Ctrl+K box for search and quick add. The rules were rewritten i
 Node. Data stays in the browser, with backups that merge. Later: sharing a list between two devices without an account,
 and a printable week planner.
 
-## 11. Rain Window (built)
+## 11. Rainlight (built)
 
-Twelve ambient sounds, all synthesised (filtered noise, resonant drips, a crackle model, chirp and purr generators) and
-rendered once into seamless loops, then mixed live with Web Audio. Thunder and chimes arrive at random. Moods, saved mixes,
-share links and a fading sleep timer. Later: a stereo field per sound, and a "storm passes" timeline.
+Rain Window and Night Tape were too alike as two tools, so they became one café: the window (eight views drawn in code,
+time of day, weather that follows the sounds), the menu board (nineteen synthesised sounds in Rain, Café, Cosy and
+Outside, plus specials and kept blends), the radio (the seeded lofi composer through a tape chain), a focus timer and
+a to-do notebook, all on one AudioContext. Later: a view that changes with real local weather (opt-in, offline
+fallback), and WAV export of a tape.
 
-## 12. Night Tape (built)
-
-Seeded lofi: one of eight progressions, a song form (intro, A, B, break, A, B, outro), voiced chords, a walking bass, a
-pentatonic melody on kalimba, flute or keys, and swung drums, scheduled ahead with Web Audio and run through a tape chain.
-Later: a "B side" that varies a tape you like, and WAV export of a whole tape.
-
-## 13. Doodle Desk (built)
+## 12. Doodle Desk (built)
 
 A small painting app built around strokes, not pixels: every stroke is a seeded action, so the timelapse replays exactly
 what you drew. Pencil grain, pressure-shaped ink, wet marker and watercolour, flood fill that respects lines on every layer,

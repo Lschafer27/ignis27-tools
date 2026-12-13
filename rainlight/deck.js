@@ -1,9 +1,10 @@
-// Night Tape: plays a composed track live through Web Audio. Little synths (electric piano, bass, kalimba / flute,
-// a soft drum kit) feed a "tape": gentle wobble, warm saturation, a tone filter, room reverb and a pump on every kick,
-// with tape hiss, record dust and optional rain (from Rain Window) underneath. Notes are scheduled a moment ahead
-// (a look-ahead scheduler), so timing stays tight even when the page is busy. MIT licence.
-import { compose, beatTime, midiToHz } from "./core.js";
-import { renderLoop, pink, white, rng, Biquad } from "../rain-window/core.js";
+// Rainlight's tape deck (it began as Night Tape): plays a composed track live through Web Audio. Little synths
+// (electric piano, bass, kalimba / flute, a soft drum kit) feed a "tape": gentle wobble, warm saturation, a tone
+// filter, room reverb and a pump on every kick, with tape hiss and record dust underneath. It shares the café's
+// AudioContext, so pausing the music never stops the rain. Notes are scheduled a moment ahead (a look-ahead
+// scheduler), so timing stays tight even when the page is busy. MIT licence.
+import { compose, beatTime, midiToHz } from "./music.js";
+import { pink, white, rng, Biquad } from "./ambience.js";
 
 const AHEAD = 0.3;          // seconds of notes scheduled ahead
 const TICK_MS = 60;
@@ -15,14 +16,16 @@ export class Deck {
     this.ctx = null;
     this.track = null;
     this.playing = false;
-    this.settings = { tempo: 0, warmth: 0.55, wobble: 0.4, hiss: 0.35, rain: 0, volume: 0.8 };
+    this.settings = { tempo: 0, warmth: 0.55, wobble: 0.4, hiss: 0.35, volume: 0.7 };
+    this.paused = { beat: 0 };
   }
 
-  init() {
+  /** Joins the café's audio: ctx and the node to play into. Call once, from a click (browsers need one). */
+  attach(ctx, dest) {
     if (this.ctx) return;
-    const ctx = (this.ctx = new AudioContext());
+    this.ctx = ctx;
     this.out = ctx.createGain();
-    this.out.connect(ctx.destination);
+    this.out.connect(dest);
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 1024;
     this.out.connect(this.analyser);
@@ -49,13 +52,11 @@ export class Deck {
     this.reverbSend = ctx.createGain(); this.reverbSend.gain.value = 0.28;
     this.reverbSend.connect(this.reverb).connect(this.tapeIn);
 
-    // Beds under the music: hiss + dust, and rain.
+    // The bed under the music: hiss and dust, only while the tape turns.
     this.hissGain = ctx.createGain();
+    this.hissGain.gain.value = 0;
     this.hissGain.connect(this.out);
     this.loop(this.hissBuffer(), this.hissGain);
-    this.rainGain = ctx.createGain();
-    this.rainGain.connect(this.out);
-    this.rainStarted = false;
 
     this.noise = this.buffer(white(this.ctx.sampleRate, rng(5)));
     this.apply();
@@ -84,7 +85,7 @@ export class Deck {
     const sr = this.ctx.sampleRate, n = sr * 6, r = rng(23);
     const mk = () => {
       const h = new Biquad(), buf = pink(n, r);
-      // the Biquad works at Rain Window's 32 kHz rate; close enough for a hiss colour
+      // the Biquad works at the ambience's 32 kHz rate; close enough for a hiss colour
       h.set("highpass", 2600 * (32000 / sr));
       for (let i = 0; i < n; i++) buf[i] = h.step(buf[i]) * 0.35;
       for (let k = 0; k < 14; k++) {
@@ -105,24 +106,16 @@ export class Deck {
     this.tone.frequency.setTargetAtTime(2000 * 6 ** (1 - s.warmth), now, 0.08);   // warmer = darker
     this.wowDepth.gain.setTargetAtTime(0.0025 * s.wobble, now, 0.1);
     this.flutterDepth.gain.setTargetAtTime(0.00022 * s.wobble, now, 0.1);
-    this.hissGain.gain.setTargetAtTime(0.5 * s.hiss ** 2, now, 0.1);
-    this.rainGain.gain.setTargetAtTime(0.9 * s.rain ** 2, now, 0.2);
-    if (s.rain > 0 && !this.rainStarted) {
-      this.rainStarted = true;
-      const { l, r } = renderLoop("rain", 4);
-      const b = this.ctx.createBuffer(2, l.length, 32000);
-      b.copyToChannel(l, 0); b.copyToChannel(r, 1);
-      this.loop(b, this.rainGain);
-    }
-    if (name === "tempo" && this.track) this.reanchor();
+    this.hissGain.gain.setTargetAtTime(this.playing ? 0.5 * s.hiss ** 2 : 0, now, 0.1);
+    if (name === "tempo" && this.track && this.playing) this.reanchor();
   }
 
   get bpm() { return this.track ? this.track.bpm + this.settings.tempo : 80; }
 
   /** Loads a tape and starts it from the top. */
   load(seed) {
-    this.init();
     this.track = compose(seed);
+    this.paused = { beat: 0 };
     if (this.bus) {
       const old = this.bus;
       old.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
@@ -142,22 +135,33 @@ export class Deck {
   }
 
   play() {
-    this.init();
-    if (!this.track) return;
+    if (!this.ctx || !this.track) return;
+    // Carry on from where it was paused: re-anchor the clock and skip notes already played.
+    const beat = this.paused.beat;
+    this.anchor = { time: this.ctx.currentTime + 0.08, beat };
+    this.next = this.track.notes.findIndex((n) => n.t >= beat - 1e-9);
+    if (this.next < 0) this.next = this.track.notes.length;
+    this.bus.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.bus.gain.setTargetAtTime(1, this.ctx.currentTime, 0.03);
     this.playing = true;
-    void this.ctx.resume();
+    this.apply();
     if (!this.timer) this.timer = setInterval(() => this.schedule(), TICK_MS);
     this.schedule();
   }
 
+  /** Stops the music only (the café's other sounds go on): notes already queued fade out quickly. */
   pause() {
+    if (!this.playing) return;
+    this.paused = { beat: this.position().beat };
     this.playing = false;
-    if (this.ctx) void this.ctx.suspend();
+    if (this.bus) this.bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+    this.apply();
   }
 
   /** Where the tape is, in beats and seconds. */
   position() {
     if (!this.track || !this.ctx) return { beat: 0, seconds: 0 };
+    if (!this.playing) return { beat: this.paused.beat, seconds: beatTime(this.paused.beat, this.bpm, this.track.swing) };
     const { time, beat } = this.anchor;
     const t0 = beatTime(beat, this.bpm, this.track.swing);
     const sec = Math.max(0, this.ctx.currentTime - time);
