@@ -7,6 +7,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 |------|--------------|
 | [Pixel Grid Cleaner](pixel-cleaner/) | Turns AI-made, upscaled or painted art into clean pixel-art sprites: finds the hidden pixel grid, removes the background, limits the palette, cleans stray pixels and adds an outline. Batch mode exports a ZIP. |
 | [Credits Builder](credits-builder/) | Point it at your asset folder (or zips): it reads every licence and readme, flags non-commercial, share-alike and unclear packs, shows the sentence behind each verdict, and writes a credits page, Markdown, in-game credits text and a CSV licence report. |
+| [Walk Sheet Studio](walk-sheet/) | Load a character walk sheet and see every direction walk side by side. Mark which row faces which way, fill a missing left or right by mirroring (it warns when the front view has one-sided details a mirror would swap), reorder rows for your engine, enlarge or pad frames, and export the sheet with frame JSON and Unity / Godot import notes. |
 
 More are on the way: see [ROADMAP.md](ROADMAP.md).
 
@@ -54,6 +55,18 @@ npm test        # node --test: tool tests + a scan for private names and paths
    trimmed and given a one-pixel outline.
 
 Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.hex` (Lospec), and a ZIP for batches.
+
+## Walk Sheet Studio: how it works
+
+1. **Frame size**: guessed from evenly spaced transparent gutters between frames, else from common layouts (3×4, 4×4, 6×4,
+   8×4, 9×4 ...) that divide the sheet exactly with walker-shaped frames. Offset and gaps can be set by hand.
+2. **Rows**: you say which way each row faces. The output follows a row order (RPG Maker style, LPC, and others); a missing
+   left or right is the opposite row flipped.
+3. **Mirror check**: a side view is a profile, so it is never symmetric. The tool checks the *front and back* views instead,
+   taking each row's most symmetric frame (the standing pose, so a lifted leg mid-step doesn't count). If that frame is
+   still one-sided, the character carries something on one side and the mirrored row will show it on the wrong side.
+4. **Output**: frames can be enlarged (the sprite keeps its feet on the bottom line) and padded. Exports a PNG, a
+   TexturePacker-style JSON (frame rectangles plus `walk_<direction>` animations) and import notes for Unity and Godot.
 
 ## Licence
 

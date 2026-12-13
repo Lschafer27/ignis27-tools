@@ -7,8 +7,8 @@ entirely in the browser: no install, no upload, and files never leave your compu
 |---|------|------|------------|--------|
 | 1 | **Pixel Grid Cleaner** | Web app | Mythweaver AI-art importer (cut-out, palette-first downscale, despeckle, outline) | Built: v0.1 + offline build |
 | 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Built: v0.1 + offline build |
-| 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Next |
-| 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Planned |
+| 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Built: v0.1 + offline build |
+| 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Next |
 | 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Planned |
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Planned |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
@@ -30,7 +30,7 @@ Pick a folder (or drop a zip). It reads every LICENSE, README and credits file, 
 "commercial OK", non-commercial, unknown), flags packs that need attribution or forbid commercial use, and writes:
 a credits page (HTML + Markdown), an in-game credits text file, and a licence report (CSV) with the warnings first.
 
-## 3. Walk Sheet Studio
+## 3. Walk Sheet Studio (built)
 
 Load a sheet, set the frame size, see every direction animate side by side. Mirror right↔left rows (flagging asymmetric details),
 reorder rows to a target engine's layout, re-slice, pad, and export a sheet + Unity/Godot import notes.

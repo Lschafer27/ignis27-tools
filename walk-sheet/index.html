@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk Sheet Studio · Ignis27 Tools</title>
+<meta name="description" content="Load a character walk sheet, see every direction walk side by side, mirror a missing left or right row (with a check for one-sided details), reorder rows for your engine, pad frames and export a sheet with Unity / Godot import notes. Free, open source, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%225%22 y=%221%22 width=%226%22 height=%225%22 fill=%22%23ff9a4a%22/%3E%3Crect x=%224%22 y=%226%22 width=%228%22 height=%225%22 fill=%22%236fd3ff%22/%3E%3Crect x=%224%22 y=%2211%22 width=%223%22 height=%224%22 fill=%22%23a9b0cc%22/%3E%3Crect x=%229%22 y=%2211%22 width=%223%22 height=%224%22 fill=%22%23a9b0cc%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="walk.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" data-home><b>IGNIS27</b> TOOLS</a><span class="sep">/</span>
+  <h1>Walk Sheet Studio</h1>
+  <span class="spacer"></span>
+  <span class="pill" title="Your images are processed on this device and never uploaded">Runs on your device</span>
+  <a class="btn" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+</header>
+
+<main class="app">
+  <aside class="controls" aria-label="Settings">
+    <section>
+      <h2>Sheet</h2>
+      <label class="btn btn-primary file-btn">Open a sheet…<input type="file" accept="image/*" data-open hidden></label>
+      <p class="muted small">Or drop / paste an image anywhere.</p>
+      <p class="small" data-sheet-info hidden></p>
+    </section>
+    <section data-need hidden>
+      <h2>Frames</h2>
+      <div class="pair">
+        <label class="field"><span>Width</span><input type="number" min="1" max="1024" data-g="fw"></label>
+        <label class="field"><span>Height</span><input type="number" min="1" max="1024" data-g="fh"></label>
+      </div>
+      <details class="adv">
+        <summary>Offset and gaps</summary>
+        <div class="pair">
+          <label class="field"><span>Offset X</span><input type="number" min="0" max="512" data-g="ox"></label>
+          <label class="field"><span>Offset Y</span><input type="number" min="0" max="512" data-g="oy"></label>
+          <label class="field"><span>Gap X</span><input type="number" min="0" max="128" data-g="gx"></label>
+          <label class="field"><span>Gap Y</span><input type="number" min="0" max="128" data-g="gy"></label>
+        </div>
+      </details>
+      <p class="small muted"><button class="btn" data-guess>Guess frame size</button> <span data-why></span></p>
+    </section>
+    <section data-need hidden>
+      <h2>Which row is which?</h2>
+      <p class="muted small">Pick the direction each row of your sheet faces. A missing left or right is filled by mirroring the other.</p>
+      <ol class="rows" data-rows></ol>
+    </section>
+    <section data-need hidden>
+      <h2>Output</h2>
+      <label class="field"><span>Row order</span><select data-layout></select></label>
+      <div class="pair">
+        <label class="field"><span>Frame width</span><input type="number" min="1" max="1024" data-o="outW"></label>
+        <label class="field"><span>Frame height</span><input type="number" min="1" max="1024" data-o="outH"></label>
+        <label class="field"><span>Frames per row</span><input type="number" min="1" max="64" data-o="frames"></label>
+        <label class="field"><span>Padding</span><input type="number" min="0" max="16" data-o="pad"></label>
+      </div>
+      <p class="muted small">A bigger frame keeps the sprite's feet on the bottom line (room for hats, weapons, effects). Padding stops engines bleeding neighbouring frames into each other.</p>
+    </section>
+    <section class="export" data-need hidden>
+      <h2>Export</h2>
+      <label class="field"><span>Name</span><input type="text" data-name spellcheck="false"></label>
+      <button class="btn btn-primary wide" data-save-zip>Download sheet + notes (ZIP)</button>
+      <div class="row">
+        <button class="btn" data-save-png>PNG only</button>
+        <label class="field scale"><span class="sr-only">Scale</span><select data-scale><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+      <p class="muted small">The ZIP holds the sheet (PNG), frame rectangles and animations (JSON) and Unity / Godot import notes.</p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="empty" data-empty>
+      <div class="drop">
+        <p class="big">Drop a walk sheet here</p>
+        <p class="muted">A character sheet with one row per direction. See every direction walk at once, fill a missing side by
+          mirroring, put the rows in your engine's order and export with import notes.</p>
+        <p><button class="btn" data-demo>Try the demo walker</button></p>
+        <p class="muted small">Nothing is uploaded: everything happens in this browser tab.</p>
+      </div>
+    </div>
+    <div data-work hidden>
+      <div class="walk-head">
+        <h2>Walking</h2>
+        <span class="spacer"></span>
+        <label class="small">Speed <input type="range" min="1" max="12" value="6" data-fps> <output data-fps-out>6</output> fps</label>
+        <label class="small">Zoom <input type="range" min="1" max="10" value="5" data-zoom> <output data-zoom-out>5×</output></label>
+        <button class="btn" data-play aria-pressed="true">Pause</button>
+      </div>
+      <div class="walkers" data-walkers></div>
+      <div class="sheets">
+        <figure class="view">
+          <figcaption><span>Your sheet</span><span class="muted small" data-src-dims></span></figcaption>
+          <div class="canvas-wrap checker"><canvas class="pixelated" data-src></canvas></div>
+        </figure>
+        <figure class="view">
+          <figcaption><span>Output sheet</span><span class="muted small" data-out-dims></span></figcaption>
+          <div class="canvas-wrap checker"><canvas class="pixelated" data-out></canvas></div>
+        </figure>
+      </div>
+      <ul class="notes small" data-notes></ul>
+    </div>
+  </section>
+</main>
+<footer class="foot muted small">
+  Walk Sheet Studio is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the sprite tools behind the studio's own games.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
