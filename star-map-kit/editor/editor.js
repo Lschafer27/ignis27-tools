@@ -28,6 +28,34 @@ const EXAMPLE = {
 let data = null, sel = { type: "site" }, server = null, dirty = false;
 
 // ---- the checks (the same rules as starmap.py) ----------------------------------------------------------------------
+/** What's wrong with a link address, or "" when it looks fine (starmap.py's link_problem). */
+export function linkProblem(url) {
+  const u = String(url ?? "").trim();
+  if (!u) return "has no address";
+  if (/^(https?:\/\/[^/\s.]+\.\S+|https?:\/\/localhost\S*|mailto:[^\s@]+@[^\s@]+)$/i.test(u)) return "";
+  if (/^https?\//i.test(u)) return `"${u}" is missing the colon in https://`;
+  const m = u.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (m) {
+    const sc = m[1].toLowerCase();
+    if (sc === "http" || sc === "https") return `"${u}" is not a full web address (it should look like https://example.com)`;
+    const guess = ["https", "http", "mailto"].find((g) => close(sc, g));
+    return `"${u}" starts with "${sc}:"` + (guess ? ` (did you mean "${guess}:"?)` : ", which browsers won't open");
+  }
+  if (/^(www\.|[a-z0-9-]+\.(com|net|org|io|dev|co|uk|games|app)\b)/i.test(u)) return `"${u}" needs https:// in front, or it will be read as a page inside your site`;
+  if (/\s/.test(u)) return `"${u}" has a space in it`;
+  return "";
+}
+/** One letter added, dropped or changed (htp, htps, httpss, mailt). */
+function close(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
 function problems(d) {
   const out = [], sids = (d.sectors?.length ? d.sectors : [{ id: "all" }]).map((s) => slug(s.id || s.name));
   if (d.site?.theme && !THEMES[d.site.theme]) out.push({ bad: true, text: `The theme "${d.site.theme}" isn't one of ${Object.keys(THEMES).join(", ")}.`, go: { type: "site" } });
@@ -36,6 +64,7 @@ function problems(d) {
     if (s.color && !/^#[0-9a-f]{6}$/i.test(s.color)) out.push({ bad: true, text: `Sector "${s.name}": colour must look like #6fd3ff.`, go: { type: "site" } });
     const id = slug(s.id || s.name); if (seenS.has(id)) out.push({ bad: true, text: `Two sectors share the id "${id}".` }); seenS.add(id);
   });
+  (d.site?.links || []).forEach((l) => { const p = linkProblem(l.url); if (p) out.push({ bad: true, text: `Top-bar link "${l.label || ""}": ${p}.`, go: { type: "site" } }); });
   if (!d.worlds?.length) out.push({ bad: true, text: "Add at least one world." });
   const seen = new Map();
   (d.worlds || []).forEach((w, i) => {
@@ -48,7 +77,7 @@ function problems(d) {
     if (w.planet?.kind && !KINDS.includes(w.planet.kind)) out.push({ bad: true, text: `${name}: planet kind "${w.planet.kind}" isn't one of the kinds.`, go });
     if (w.size !== undefined && !SIZES.includes(w.size) && !(typeof w.size === "number" && w.size >= 40 && w.size <= 110))
       out.push({ bad: true, text: `${name}: size must be small, medium, large or 40 to 110 pixels.`, go });
-    (w.links || []).forEach((l) => { if (!l.url?.trim()) out.push({ bad: true, text: `${name}: a link has no web address.`, go }); });
+    (w.links || []).forEach((l) => { const p = linkProblem(l.url); if (p) out.push({ bad: true, text: `${name}: link "${l.label || ""}": ${p}.`, go }); });
     if (!w.tagline?.trim()) out.push({ bad: false, text: `${name} has no tagline: the scan panel will look empty.`, go });
   });
   return out;

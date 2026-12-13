@@ -184,10 +184,10 @@ export function buildCredits(packs, { title = "Credits", includeOptional = true,
     g.name + (g.link ? `  ${g.link}` : ""), ...g.packs.map((p) => `  ${line(p)}`), ""])])].join("\n");
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:28px}h2{font-size:20px;margin:1.6em 0 .2em;border-bottom:1px solid #ddd}h3,h2.who{font-size:17px;margin:1.2em 0 .3em;border:0}
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:28px}h2{font-size:20px;margin:1.6em 0 .2em;border-bottom:1px solid #ddd}h3,h2.who{font-size:17px;margin:1.2em 0 .2em;border:0}h2.type{margin-top:2em}
 ul{margin:0;padding-left:1.2em}li{margin:2px 0}.lic{color:#666;font-size:13px}a{color:#b4471f}</style></head><body>
 <h1>${esc(title)}</h1>
-${sections.map((s) => (s.head ? `<h2>${esc(s.head)}</h2>\n` : "") + s.groups.map((g) => {
+${sections.map((s) => (s.head ? `<h2 class="type">${esc(s.head)}</h2>\n` : "") + s.groups.map((g) => {
     const h = s.head ? "h3" : "h2 class=\"who\"", close = s.head ? "h3" : "h2";
     return `<${h}>${g.link ? `<a href="${esc(g.link)}">${esc(g.name)}</a>` : esc(g.name)}</${close}>
 <ul>${g.packs.map((p) => `<li>${esc(p.name)}${p.licence ? ` <span class="lic">${esc(p.licence)}</span>` : ""}${p.note ? ` ${esc(p.note)}` : ""}</li>`).join("")}</ul>`;

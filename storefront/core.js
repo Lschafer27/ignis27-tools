@@ -51,12 +51,42 @@ export function groupPaths(paths) {
   }
   const groups = new Map();
   paths.forEach((p, i) => {
-    const id = dirs[i][common] ?? "";
+    // the first folder that says what's inside, past ones like "png" or "96px"; else the first folder as it is
+    const id = dirs[i].slice(common).find((d) => !isGenericName(d)) ?? dirs[i][common] ?? "";
     if (!groups.has(id)) groups.set(id, { id, label: id ? prettyName(id) : "Sprites", items: [] });
     groups.get(id).items.push(i);
   });
   return [...groups.values()].sort((a, b) => (a.id === "") - (b.id === "") || a.id.localeCompare(b.id, undefined, { numeric: true }));
 }
+/** A folder that holds one export size of the whole pack: "32px", "64x64", "2x", "@2x", "x3", "hd". */
+const SIZE_DIR = /^(\d+\s*px|\d+x\d+|@?\d+x|x\d+|hd|sd)$/i;
+const sizeOf = (tag) => (tag ? Number((tag.match(/\d+/g) || [0]).at(-1)) || (/hd/i.test(tag) ? 2 : 1) : 0);
+
+/**
+ * Packs that ship every sprite in several sizes (32px/, 64px/, 96px/ ...): one copy of each, the smallest. Only when most
+ * files really do come in more than one size. Returns { keep: [index], sizes: ["32px", ...], chosen, dropped }.
+ */
+export function sizeVariants(paths) {
+  const all = { keep: paths.map((_, i) => i), sizes: [], chosen: "", dropped: 0 };
+  const byKey = new Map(), tags = new Set();
+  paths.forEach((p, i) => {
+    const parts = p.split("/"), file = parts.pop();
+    const tag = parts.filter((d) => SIZE_DIR.test(d)).join("/");
+    const key = [...parts.filter((d) => !SIZE_DIR.test(d)), file].join("/");
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push({ i, tag });
+    if (tag) tags.add(tag);
+  });
+  const multi = [...byKey.values()].filter((v) => v.length > 1).length;
+  if (!tags.size || multi < byKey.size * 0.5) return all;
+  const keep = [];
+  // the smallest: pixel art at its true size (the cover and sheets enlarge it crisply), and the pixel grid stays right
+  for (const v of byKey.values()) keep.push(v.reduce((a, b) => (sizeOf(b.tag) < sizeOf(a.tag) ? b : a)).i);
+  keep.sort((a, b) => a - b);
+  const sizes = [...tags].sort((a, b) => sizeOf(a) - sizeOf(b));
+  return { keep, sizes, chosen: sizes[0], dropped: paths.length - keep.length };
+}
+
 /** The folder (or zip) name everything sits in, as a title: "Ancient_Greece_Myths" -> "Ancient Greece Myths". */
 export function packTitle(paths, fallback = "My Asset Pack") {
   const first = paths[0]?.split("/") ?? [];
@@ -300,10 +330,11 @@ export function subtitle({ total, grid, kind = "Game Asset Pack" }) {
 }
 
 /** A plain-text listing to paste into an itch.io page: what's inside, by group, with sizes and the file list. */
-export function listingText({ title, groups, grid, files }) {
+export function listingText({ title, groups, grid, files, sizes }) {
   const total = groups.reduce((s, g) => s + g.count, 0);
   const lines = [title, "=".repeat(Math.min(60, title.length)), "",
-    `${total} ${total === 1 ? "image" : "images"} in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${grid ? `, drawn on a ${grid} px grid` : ""}.`, "",
+    `${total} ${total === 1 ? "image" : "images"} in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${grid ? `, drawn on a ${grid} px grid` : ""}.`
+      + (sizes?.length > 1 ? ` Each one comes in ${sizes.length} sizes: ${sizes.join(", ")}.` : ""), "",
     "WHAT'S INSIDE"];
   for (const g of groups) {
     const sizes = [...new Set(g.sizes)].slice(0, 4).join(", ");

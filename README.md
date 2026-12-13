@@ -94,7 +94,8 @@ Exports: PNG at 1×–8×, the palette as `.gpl` (GIMP, Aseprite, Krita) or `.he
 ## Storefront Maker: how it works
 
 1. **Groups**: one group per folder below the folder everything shares (`Pack/Sprites/Characters/...` becomes
-   "Characters"). Groups can be renamed, left out, or chosen for the cover (up to four rows).
+   "Characters"). Folders that only say how the files were exported (`png/`, `96px/`) are skipped when naming groups, and a pack that
+   ships every sprite in several sizes (`32px/`, `64px/`, `96px/`) is shown once, at its smallest. Groups can be renamed, left out, or chosen for the cover (up to four rows).
 2. **First frames**: an image counts as an animation sheet only on clear evidence: evenly spaced empty gutters (three or
    more frames, or gutters both ways), rows found inside the first column when rows touch elsewhere, or a strip of
    square frames that each stay clear of their sides, or a packed sheet whose cut lines never cross a sprite and whose

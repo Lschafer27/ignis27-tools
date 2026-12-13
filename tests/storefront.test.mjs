@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupPaths, packTitle, prettyName, isImagePath, contentBox, detectFrames, showBox, gridGuess, spread, fitScale,
-  gridLayout, coverLayout, contactPages, subtitle, listingText, COVER, COVER_SIZES, isGenericName, gifLayout } from "../storefront/core.js";
+  gridLayout, coverLayout, contactPages, subtitle, listingText, COVER, COVER_SIZES, isGenericName, gifLayout, sizeVariants } from "../storefront/core.js";
 import { demoPack } from "../storefront/demo.js";
 
 const blank = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
@@ -160,4 +160,25 @@ test("a tall cover row takes several even lines of sprites, inside the cover, no
   assert.ok(lines(1) >= 2, "the big group fills its height");
   const ys = C.places.filter((p) => p.row === 0).map((p) => p.y), counts = [...new Set(ys)].map((y) => ys.filter((v) => v === y).length);
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `lines are even: ${counts}`);
+});
+
+test("a pack in several sizes keeps one copy of each sprite, and shelves are named for what's inside", () => {
+  const paths = [];
+  for (const size of ["32px", "64px", "96px"]) {
+    for (const f of ["ground/dust/a.png", "ground/dust/b.png", "props/cargo/c.png", "walls/fence/d.png"]) paths.push(`Pack/png/${size}/${f}`);
+    paths.push(size === "32px" ? "Pack/sheets/e.png" : `Pack/sheets/${size}/e.png`);
+  }
+  const v = sizeVariants(paths);
+  assert.deepEqual(v.sizes, ["32px", "64px", "96px"]);
+  assert.equal(v.chosen, "32px");
+  assert.equal(v.keep.length, 5);
+  const kept = v.keep.map((i) => paths[i]);
+  assert.ok(kept.every((p) => !/64px|96px/.test(p)), kept.join());
+  assert.ok(kept.includes("Pack/sheets/e.png"), "a sheet with no size folder counts as the smallest");
+  assert.deepEqual(groupPaths(kept).map((g) => g.label), ["Ground", "Props", "Sheets", "Walls"]);
+  // a pack whose sizes hold different sprites is left alone
+  const odd = ["P/32px/a.png", "P/32px/b.png", "P/64px/c.png", "P/64px/d.png"];
+  assert.equal(sizeVariants(odd).keep.length, 4);
+  assert.equal(sizeVariants(["P/a.png", "P/b.png"]).dropped, 0);
+  assert.match(listingText({ title: "P", groups: [{ label: "A", count: 1, sizes: [] }], sizes: ["1x", "2x"] }), /Each one comes in 2 sizes: 1x, 2x\./);
 });

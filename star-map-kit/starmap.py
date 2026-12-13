@@ -105,7 +105,9 @@ EXAMPLE = {
 
 
 class KitError(Exception):
-    pass
+    def __init__(self, message, problems=None):
+        super().__init__(message)
+        self.problems = problems or [message]   # one line per thing to fix
 
 
 # ---- reading and checking -------------------------------------------------------------------------------------------
@@ -119,7 +121,33 @@ def load(path, notes=None):
             data = json.load(f)
     except json.JSONDecodeError as e:
         raise KitError(f"{path}: not valid JSON (line {e.lineno}, column {e.colno}): {e.msg}")
-    return check(data, notes)
+    return check(data, notes, base=os.path.dirname(os.path.abspath(path)))
+
+
+WEB = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
+
+
+def link_problem(url):
+    """What is wrong with a link address, in plain words, or "" if it looks fine. Full web addresses, mailto: and
+    paths inside the site ("credits/", "#top") pass; a misspelt or missing https:// does not."""
+    u = str(url or "").strip()
+    if not u:
+        return "has no address"
+    if re.match(r"^(https?://[^/\s.]+\.[^\s]+|https?://localhost[^\s]*|mailto:[^\s@]+@[^\s@]+)$", u, re.I):
+        return ""
+    if re.match(r"^https?/", u, re.I):
+        return f'"{u}" is missing the colon in https://'
+    if WEB.match(u):
+        scheme = u.split(":", 1)[0].lower()
+        if scheme in ("http", "https"):
+            return f'"{u}" is not a full web address (it should look like https://example.com)'
+        guess = difflib.get_close_matches(scheme, ["https", "http", "mailto"], n=1, cutoff=0.5)
+        return f'"{u}" starts with "{scheme}:"' + (f' (did you mean "{guess[0]}:"?)' if guess else ", which browsers won't open")
+    if re.match(r"^(www\.|[a-z0-9-]+\.(com|net|org|io|dev|co|uk|games|app)\b)", u, re.I):
+        return f'"{u}" needs https:// in front, or it will be read as a page inside your site'
+    if re.search(r"\s", u):
+        return f'"{u}" has a space in it'
+    return ""
 
 
 SITE_KEYS = {"title", "tagline", "kicker", "intro", "theme", "turn_minutes", "links", "credits", "footer"}
@@ -136,9 +164,10 @@ def typos(where, got, known, notes):
             notes.append(f'{where}: "{k}" is not a field the kit reads' + (f' (did you mean "{guess[0]}"?)' if guess else "") + ".")
 
 
-def check(data, notes=None):
+def check(data, notes=None, base=None):
     """Fills in defaults and explains anything wrong in plain words: every problem at once, not just the first.
-    Returns the cleaned data. Warnings (unknown fields) go into `notes` if a list is given."""
+    Returns the cleaned data. Warnings (unknown fields) go into `notes` if a list is given. With `base` (the folder
+    worlds.json is in), images and textures that aren't there are problems too."""
     notes = [] if notes is None else notes
     problems = []
     if not isinstance(data, dict) or not isinstance(data.get("worlds"), list) or not data["worlds"]:
@@ -152,6 +181,15 @@ def check(data, notes=None):
     site.setdefault("footer", "")
     site.setdefault("links", [])
     site.setdefault("credits", [])
+    for ln in site["links"]:
+        bad = link_problem(ln.get("url")) if isinstance(ln, dict) else "is not { \"label\": ..., \"url\": ... }"
+        if bad:
+            problems.append(f'Site link "{ln.get("label", "") if isinstance(ln, dict) else ln}": {bad}.')
+    for c in site["credits"]:
+        if isinstance(c, dict) and c.get("url"):
+            bad = link_problem(c["url"])
+            if bad:
+                problems.append(f'Credit "{c.get("who", "")}": the link {bad}.')
     site["theme"] = site.get("theme", "nebula")
     if site["theme"] not in THEMES:
         problems.append(f'site.theme "{site["theme"]}" is not a theme. Pick one of: {", ".join(THEMES)}.')
@@ -224,11 +262,17 @@ def check(data, notes=None):
         for ln in w["links"]:
             if not isinstance(ln, dict) or not ln.get("url"):
                 problems.append(f'World "{w["title"]}": each link needs a "url" (and a "label").')
+            elif link_problem(ln["url"]):
+                problems.append(f'World "{w["title"]}": link "{ln.get("label", "")}": {link_problem(ln["url"])}.')
+        for k in ("image", "texture"):
+            if base and w[k] and not re.match(r"^[a-z]+://", w[k]) and not os.path.isfile(os.path.join(base, w[k])):
+                problems.append(f'World "{w["title"]}": {k} "{w[k]}" not found (looked in {base}).')
     if problems:
         n = len(problems)
         also = ("\nAlso worth a look:\n" + "\n".join(f"  - {t}" for t in notes)) if notes else ""
         notes.clear()
-        raise KitError(f"{n} thing{'s' if n > 1 else ''} to fix in worlds.json:\n" + "\n".join(f"  {k + 1}. {t}" for k, t in enumerate(problems)) + also)
+        raise KitError(f"{n} thing{'s' if n > 1 else ''} to fix in worlds.json:\n" + "\n".join(f"  {k + 1}. {t}" for k, t in enumerate(problems)) + also,
+                       problems)
     return {"site": site, "sectors": sectors, "worlds": data["worlds"]}
 
 
@@ -477,11 +521,7 @@ def build(src, out=None, quiet=False):
     for n in notes:
         if not quiet:
             print(f"Note: {n}", file=sys.stderr)
-    base = os.path.dirname(os.path.abspath(src))
-    missing = [f'World "{w["title"]}": {k} "{w[k]}" not found (looked in {base}).' for w in data["worlds"] for k in ("image", "texture")
-               if w[k] and not re.match(r"^[a-z]+://", w[k]) and not os.path.isfile(os.path.join(base, w[k]))]
-    if missing:
-        raise KitError(f"{len(missing)} image{'s' if len(missing) > 1 else ''} missing:\n" + "\n".join(f"  {k + 1}. {t}" for k, t in enumerate(missing)))
+    base = os.path.dirname(os.path.abspath(src))   # load() has already checked every image is there
     out = os.path.abspath(out or os.path.join(base, "site"))
     if os.path.exists(out) and os.listdir(out) and not os.path.exists(os.path.join(out, ".starmap")):
         raise KitError(f"{out} has files in it that Star Map Kit didn't make. Pick an empty folder (or delete that one).")
@@ -639,9 +679,9 @@ def edit(path, port=8000, open_browser=True):
                     f.write("\n")
                 problems = []
                 try:
-                    check(json.loads(json.dumps(data)))
+                    check(json.loads(json.dumps(data)), base=os.path.dirname(path))
                 except KitError as e:
-                    problems = [ln.strip()[ln.strip().find(". ") + 2:] for ln in str(e).splitlines()[1:] if ln.strip() and not ln.strip().startswith("-")]
+                    problems = e.problems
                 return self.reply(200, json.dumps({"ok": not problems, "problems": problems}))
             if self.path == "/api/build":
                 try:

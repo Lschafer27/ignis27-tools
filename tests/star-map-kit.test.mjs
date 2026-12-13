@@ -136,3 +136,20 @@ test("every mistake is listed at once, and likely typos get a guess", { skip }, 
   assert.match(r.stderr, /Did you mean "desert"/);
   assert.match(r.stderr, /"tittle" is not a field the kit reads \(did you mean "title"\?\)/);
 });
+
+test("bad link addresses and missing images are in the same list as everything else", { skip }, () => {
+  const dir = tmp(), f = join(dir, "worlds.json");
+  writeFileSync(f, JSON.stringify({
+    site: { links: [{ label: "Shop", url: "htp:/bad" }], credits: [{ who: "Font", what: "x", licence: "OFL", url: "www.fonts.example" }] },
+    worlds: [{ title: "A", planet: { kind: "deset" }, image: "nope.png",
+      links: [{ label: "Play", url: "https://example.itch.io/a" }, { label: "Mail", url: "mailto:hi@example.com" }, { label: "Here", url: "credits/" }, { label: "Bad", url: "https//x.com" }] }],
+  }));
+  const r = kit("build", f, "-o", join(dir, "out"));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /5 things to fix/);
+  assert.match(r.stderr, /"htp:\/bad" starts with "htp:" \(did you mean "http:"\?\)/);
+  assert.match(r.stderr, /"www\.fonts\.example" needs https:\/\/ in front/);
+  assert.match(r.stderr, /image "nope\.png" not found/);
+  assert.match(r.stderr, /link "Bad": "https\/\/x\.com" is missing the colon in https:\/\//);
+  assert.doesNotMatch(r.stderr, /"Play"|"Mail"|"Here"/, "good links pass");
+});

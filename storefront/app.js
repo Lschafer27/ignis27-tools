@@ -1,5 +1,5 @@
 // Storefront Maker: the page. Layout and words are in core.js; this file reads the pack and paints. MIT licence, Ignis27 Studios.
-import { THEMES, FONTS, COVER_SIZES, gifLayout, isImagePath, prettyName, groupPaths, packTitle, detectFrames, showBox, gridGuess, spread,
+import { THEMES, FONTS, COVER_SIZES, gifLayout, isImagePath, prettyName, groupPaths, packTitle, sizeVariants, detectFrames, showBox, gridGuess, spread,
   gridLayout, coverLayout, contactPages, subtitle, listingText } from "./core.js";
 import { demoPack } from "./demo.js";
 import { listZip, readZipEntry } from "../shared/unzip.js";
@@ -36,6 +36,9 @@ function record(path, canvas, img) {
 async function loadPack(items, note) {
   items = items.filter((f) => isImagePath(f.path)).sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   if (!items.length) { info("No images found there (PNG, GIF, WebP, JPG or BMP)."); return; }
+  // the same sprites in several size folders: keep the biggest of each, once
+  const v = sizeVariants(items.map((f) => f.path));
+  items = v.keep.map((i) => items[i]);
   const skipped = Math.max(0, items.length - MAX_FILES);
   items = items.slice(0, MAX_FILES);
   info(`Reading ${items.length} images…`);
@@ -44,10 +47,11 @@ async function loadPack(items, note) {
     out.push(...(await Promise.all(items.slice(i, i + 24).map((f) => decode(f.path, f.blob)))));
     info(`Reading ${Math.min(i + 24, items.length)} / ${items.length} images…`);
   }
-  start(out.filter(Boolean), note, skipped + out.filter((r) => !r).length);
+  start(out.filter(Boolean), note, skipped + out.filter((r) => !r).length, v);
 }
-function start(list, note, skipped = 0) {
-  recs = list; pins.clear();
+let variants = null;   // { sizes, chosen, dropped } when the pack repeats itself in several sizes
+function start(list, note, skipped = 0, v = null) {
+  recs = list; pins.clear(); variants = v?.dropped ? v : null;
   groups = groupPaths(recs.map((r) => r.path)).map((g) => ({ ...g, include: true, cover: false, fw: 0, fh: 0 }));
   // the cover's rows: groups with a few sprites first (a row of one or two looks empty), up to 4, in shelf order
   const full = groups.filter((g) => g.items.length >= 3);
@@ -57,7 +61,7 @@ function start(list, note, skipped = 0) {
   if (!named && note !== "Demo pack") setTimeout(() => { const t = $("[data-title]"); t.focus(); t.select(); }, 0);
   $("[data-empty]").hidden = true; $("[data-work]").hidden = false;
   $$("[data-need]").forEach((e) => (e.hidden = false));
-  info(`${note ? note + " · " : ""}${recs.length} images in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${skipped ? ` · ${skipped} skipped (unreadable, too big, or past ${MAX_FILES})` : ""}${named || note === "Demo pack" ? "" : " · type the pack’s name on the sign"}`);
+  info(`${note ? note + " · " : ""}${recs.length} images in ${groups.length} ${groups.length === 1 ? "group" : "groups"}${variants ? ` · each comes in ${variants.sizes.length} sizes (${variants.sizes.join(", ")}): showing ${variants.chosen}` : ""}${skipped ? ` · ${skipped} skipped (unreadable, too big, or past ${MAX_FILES})` : ""}${named || note === "Demo pack" ? "" : " · type the pack’s name on the sign"}`);
   groupList(); render();
 }
 function info(t) { const e = $("[data-info]"); e.hidden = false; e.textContent = t; }
@@ -282,7 +286,8 @@ function render() {
   $("[data-listing]").value = listingText({ title: title(), grid,
     groups: gs.map((g) => ({ label: g.label || "Sprites", count: g.items.length, animated: g.items.filter((i) => recs[i].box.frames > 1).length,
       sizes: g.items.map((i) => `${recs[i].w}x${recs[i].h}`) })),
-    files: all.length <= 400 ? all.map((i) => recs[i].path.split("/").slice(1).join("/") || recs[i].path) : null });
+    files: all.length <= 400 ? all.map((i) => recs[i].path.split("/").slice(1).join("/") || recs[i].path) : null,
+    sizes: variants?.sizes });
   outputs.slug = slug || "pack";
 }
 let timer = 0;
