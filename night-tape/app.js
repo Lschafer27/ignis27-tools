@@ -23,7 +23,7 @@ let info = plan(seed);
 // ---- knobs ----
 
 const KNOBS = [
-  { id: "tempo", label: "Tempo", min: -12, max: 12, step: 1, fmt: (v) => (v > 0 ? `+${v}` : `${v}`) + " bpm", def: 0 },
+  { id: "tempo", label: "Tempo", min: -12, max: 12, step: 1, fmt: (v) => (v === 0 ? "as written" : (v > 0 ? `+${v}` : `${v}`) + " bpm"), def: 0 },
   { id: "warmth", label: "Warmth", min: 0, max: 1, step: 0.05, fmt: pct, def: 0.55 },
   { id: "wobble", label: "Wobble", min: 0, max: 1, step: 0.05, fmt: pct, def: 0.4 },
   { id: "hiss", label: "Hiss", min: 0, max: 1, step: 0.05, fmt: pct, def: 0.35 },
