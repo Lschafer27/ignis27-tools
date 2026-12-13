@@ -1,0 +1,107 @@
+/* Theme: a desk seen from above. Green baize, a spiral sketchbook in the middle, a pencil cup on the left, a paint tin
+   and tracing-paper sheets on the right. Hand-made, a little playful. MIT licence. */
+:root {
+  --base: #213a30; --base-2: #274437; --panel: #2c4a3c; --panel-2: #335545;
+  --line: rgba(255, 245, 220, .16); --line-strong: rgba(255, 210, 120, .6);
+  --text: #f6f1e4; --muted: #c9d6c6; --accent: #ffcf6b; --accent-2: #9fd3ff; --on-accent: #2a1d05;
+  --soft: rgba(30, 52, 42, .7); --sunk: #1a2e26; --canvas-bg: #f7f1e3;
+  --topbar: rgba(22, 38, 31, .9); --glow: none;
+  --font-body: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; --font-head: "Trebuchet MS", "Segoe UI", sans-serif;
+  --head-track: .01em; --h1-size: 19px; --radius: 8px; --body-size: 14px;
+  --hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+}
+body.dd { min-height: 100vh; background-color: #22402f;
+  background-image: radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), radial-gradient(rgba(0, 0, 0, .06) 1px, transparent 1px), radial-gradient(1400px 800px at 50% 30%, #2b5240, #1b3328 75%);
+  background-size: 5px 5px, 7px 7px, auto; background-position: 0 0, 2px 3px, 0 0; }
+
+.dd-top { display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: var(--topbar); border-bottom: 1px solid var(--line); }
+.dd-top .mark { display: grid; }
+.dd-top h1 { margin: 0; }
+.dd-top .tagline { color: var(--muted); font-size: 13px; }
+.dd-top .spacer { flex: 1; }
+.dd-top .plain { color: var(--muted); font-size: 13px; margin-left: 6px; }
+
+.desk { display: grid; grid-template-columns: 150px minmax(0, 1fr) 250px; gap: 22px; padding: 22px 22px 8px; align-items: start; max-width: 1500px; margin: 0 auto; }
+
+/* The pencil cup: tools stand in a tin cup; the one you hold is lifted out. */
+.cup { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 250px; padding: 0 10px; }
+.cup::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 110px; border-radius: 6px 6px 14px 14px;
+  background: linear-gradient(90deg, #6a7c86, #b9c6cc 35%, #8c9ca4 70%, #5e6f78); box-shadow: inset 0 6px 0 rgba(255, 255, 255, .25), 0 8px 14px rgba(0, 0, 0, .4); pointer-events: none; }
+.tool { position: relative; z-index: 0; width: 20px; border: none; padding: 0; background: none; cursor: pointer; transition: transform .2s ease; }
+.tool svg { display: block; width: 20px; height: 200px; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .35)); }
+.tool[aria-checked="true"] { transform: translateY(-34px); }
+.tool:hover:not([aria-checked="true"]) { transform: translateY(-10px); }
+.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool-name { display: block; text-align: center; font: 700 12px var(--font-body); color: var(--accent); margin-top: 8px; min-height: 1.2em; }
+
+.extras { display: grid; gap: 6px; margin-top: 16px; }
+.toggle { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px; background: rgba(0, 0, 0, .18); font-size: 13px; cursor: pointer; }
+.toggle input { accent-color: var(--accent); }
+
+.notes { margin-top: 16px; padding: 10px 10px 12px; background: #fff3a8; color: #4a3d12; border-radius: 2px; box-shadow: 0 6px 12px rgba(0, 0, 0, .35); transform: rotate(-2deg); }
+.note-title { margin: 0 0 6px; font: 15px var(--hand); }
+.paper-picks { display: flex; gap: 6px; margin-bottom: 8px; }
+.paper-pick { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .25); cursor: pointer; }
+.paper-pick[aria-checked="true"] { outline: 2px solid #4a3d12; outline-offset: 2px; }
+.notes select { width: 100%; font: 13px var(--font-body); background: #fffbe0; color: #4a3d12; border: 1px solid rgba(0, 0, 0, .2); }
+
+/* The sketchbook: a spiral along the top, the page under it. */
+.book { position: relative; }
+.spiral { height: 26px; margin: 0 18px -8px; position: relative; z-index: 2;
+  background: radial-gradient(circle at 50% 70%, #1c1c1c 0 4px, transparent 4.5px) 0 0 / 22px 26px repeat-x,
+    linear-gradient(180deg, transparent 0 4px, transparent 4px); }
+.spiral::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 7px, #c9ccd0 7px 9px, #8d9196 9px 11px, transparent 11px 22px);
+  -webkit-mask: linear-gradient(180deg, #000 0 18px, transparent 18px); mask: linear-gradient(180deg, #000 0 18px, transparent 18px); border-radius: 6px; }
+.page { position: relative; width: 100%; aspect-ratio: 1600 / 1100; border-radius: 3px 3px 6px 6px; overflow: hidden; background: var(--canvas-bg);
+  box-shadow: 0 2px 0 #e9e1cf, 0 4px 0 #ddd3bd, 0 6px 0 #d2c7af, 0 18px 30px rgba(0, 0, 0, .45); touch-action: none; cursor: crosshair; }
+.page canvas, .layers-stack, .layers-stack canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.layers-stack canvas { pointer-events: none; }
+.wet { pointer-events: none; }
+.page.picking { cursor: copy; }
+.sym-line { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: repeating-linear-gradient(180deg, rgba(61, 79, 184, .5) 0 8px, transparent 8px 14px); pointer-events: none; }
+.snap-chip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: rgba(36, 34, 42, .8); color: #fff; font-size: 12.5px; pointer-events: none; }
+.status { margin: 12px 4px 0; color: var(--muted); font-size: 13px; min-height: 1.3em; }
+
+/* The paint tin: pans in an enamel box. */
+.tin { padding: 12px; border-radius: 10px; background: linear-gradient(180deg, #e8e6e1, #cfccc4); color: #2b2a2e; box-shadow: inset 0 0 0 3px #9a978f, 0 10px 18px rgba(0, 0, 0, .4); }
+.tin-title, .sheets-title { margin: 0 0 8px; font: 15px var(--hand); display: flex; align-items: center; justify-content: space-between; }
+.pans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.pan { aspect-ratio: 1.25; border-radius: 4px; border: 2px solid #fff; cursor: pointer; box-shadow: inset 0 -5px 8px rgba(0, 0, 0, .18), inset 0 3px 4px rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .3); }
+.pan[aria-checked="true"] { outline: 3px solid #2b2a2e; outline-offset: 1px; }
+.mix { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 13px; }
+.mix input { width: 44px; height: 26px; border: none; padding: 0; background: none; }
+.holding { margin: 6px 0 0; font: 13px var(--hand); color: #555; min-height: 1.2em; }
+
+.rulers { margin-top: 16px; display: grid; gap: 10px; }
+.ruler { display: grid; gap: 4px; padding: 8px 10px 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .35) 0 1px, transparent 1px 10px) 0 100% / 100% 7px no-repeat, linear-gradient(180deg, #f3d996, #e2c072);
+  color: #3a2c10; font-size: 13px; box-shadow: 0 4px 8px rgba(0, 0, 0, .35); }
+.ruler span { display: flex; justify-content: space-between; }
+.ruler input { width: 100%; accent-color: #7a4f12; }
+
+.sheets { margin-top: 16px; }
+.sheets-title { color: var(--text); }
+.mini { font: 12px var(--font-body); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: transparent; color: var(--accent); cursor: pointer; }
+.sheet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sheet { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 2px; cursor: pointer;
+  background: rgba(250, 248, 240, .82); color: #2b2a2e; box-shadow: 0 3px 6px rgba(0, 0, 0, .3); font-size: 13px; }
+.sheet.on { background: #fffdf6; box-shadow: 0 0 0 2px var(--accent), 0 3px 6px rgba(0, 0, 0, .3); }
+.sheet input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: #555; }
+.sheet .name { border: none; background: transparent; font: inherit; color: inherit; min-width: 0; padding: 0; }
+.sheet .acts { display: flex; gap: 2px; }
+.sheet .acts button, .sheet .eye { border: none; background: transparent; cursor: pointer; font-size: 13px; color: #555; padding: 2px 4px; border-radius: 3px; }
+.sheet .acts button:hover, .sheet .eye:hover { background: rgba(0, 0, 0, .08); }
+
+.lapse { padding: 0; border: none; border-radius: 10px; background: #1b1a1f; color: var(--text); max-width: 92vw; }
+.lapse::backdrop { background: rgba(10, 16, 12, .7); }
+.lapse canvas { display: block; max-width: 88vw; max-height: 78vh; background: var(--canvas-bg); }
+.lapse-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+
+.fine { max-width: 1500px; margin: 0 auto; padding: 6px 22px 26px; color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 1050px) {
+  .desk { grid-template-columns: 1fr; }
+  .cup-side { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+  .cup { height: 200px; }
+  .dd-top .tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tool { transition: none; } }

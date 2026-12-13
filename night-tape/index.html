@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Tape · Ignis27 Tools</title>
+<meta name="description" content="A lofi radio that writes its own songs as it plays: jazzy chords, soft drums, bass and a little melody, through a warm wobbly tape. Every tape number is a song you can keep or share. Works offline, nothing to download. Free, open source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221%22 y=%223%22 width=%2214%22 height=%2210%22 rx=%221.5%22 fill=%22%23e9dcc0%22/%3E%3Crect x=%223%22 y=%225.5%22 width=%2210%22 height=%224%22 rx=%221%22 fill=%22%23243238%22/%3E%3Ccircle cx=%225.5%22 cy=%227.5%22 r=%221.3%22 fill=%22%23f2b54a%22/%3E%3Ccircle cx=%2210.5%22 cy=%227.5%22 r=%221.3%22 fill=%22%23f2b54a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body class="nt">
+<header class="nt-top">
+  <a class="mark" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="#e9dcc0"/><rect x="5" y="8.5" width="14" height="6" rx="1.5" fill="#243238"/><circle cx="8.5" cy="11.5" r="2" fill="#f2b54a"/><circle cx="15.5" cy="11.5" r="2" fill="#f2b54a"/></svg></a>
+  <h1 class="app-name">Night Tape</h1>
+  <span class="tagline">A lofi radio that writes its own songs, live, in your browser</span>
+  <span class="spacer"></span>
+  <a class="plain" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+</header>
+
+<main class="hifi">
+  <section class="deck" aria-label="Tape deck">
+    <div class="bay">
+      <svg class="cassette" viewBox="0 0 400 250" data-cassette aria-hidden="true">
+        <rect x="6" y="6" width="388" height="238" rx="16" class="shell"/>
+        <rect x="30" y="24" width="340" height="146" rx="8" class="label"/>
+        <rect x="30" y="24" width="340" height="26" rx="8" class="label-band"/>
+        <text x="44" y="42" class="side" data-side>A</text>
+        <text x="200" y="76" class="title" text-anchor="middle" data-title>Night Tape</text>
+        <text x="200" y="158" class="meta" text-anchor="middle" data-meta></text>
+        <rect x="96" y="88" width="208" height="58" rx="29" class="window"/>
+        <clipPath id="nt-window"><rect x="96" y="88" width="208" height="58" rx="29"/></clipPath>
+        <g clip-path="url(#nt-window)">
+        <g data-reel-l><circle cx="140" cy="117" r="34" class="tape" data-tape-l/><circle cx="140" cy="117" r="13" class="hub"/><path d="M140 106v6M149.5 122.5l-5.2-3M130.5 122.5l5.2-3" class="spokes"/></g>
+        <g data-reel-r><circle cx="260" cy="117" r="15" class="tape" data-tape-r/><circle cx="260" cy="117" r="13" class="hub"/><path d="M260 106v6M269.5 122.5l-5.2-3M250.5 122.5l5.2-3" class="spokes"/></g>
+        </g>
+        <rect x="96" y="88" width="208" height="58" rx="29" class="window-edge"/>
+        <path d="M70 244l20-48h220l20 48z" class="mouth"/>
+        <circle cx="120" cy="222" r="5" class="hole"/><circle cx="280" cy="222" r="5" class="hole"/>
+        <circle cx="22" cy="22" r="4" class="screw"/><circle cx="378" cy="22" r="4" class="screw"/><circle cx="22" cy="228" r="4" class="screw"/><circle cx="378" cy="228" r="4" class="screw"/>
+      </svg>
+    </div>
+
+    <div class="lcd" aria-live="polite">
+      <div class="lcd-left">
+        <span class="counter" data-counter>0:00</span><span class="of">/ <span data-length>0:00</span></span>
+        <span class="part" data-part>Press play</span>
+      </div>
+      <div class="vu" aria-hidden="true"><span>VU</span><i data-needle></i></div>
+    </div>
+
+    <div class="keys" role="group" aria-label="Transport">
+      <button class="pkey" data-restart title="Back to the start of this tape (←)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg><span>Rewind</span></button>
+      <button class="pkey play" data-play aria-pressed="false" title="Play / pause (Space)"><svg viewBox="0 0 24 24" width="22" height="22" data-play-icon><path d="M7 5v14l12-7z" fill="currentColor"/></svg><span data-play-label>Play</span></button>
+      <button class="pkey" data-next title="A new tape (→)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5v14l11-7zM16 5h2v14h-2z" fill="currentColor"/></svg><span>New tape</span></button>
+      <button class="pkey keep" data-keep aria-pressed="false" title="Keep this tape on your shelf"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg><span>Keep</span></button>
+    </div>
+
+    <div class="knobs" data-knobs></div>
+
+    <div class="tape-no">
+      <label>Tape number <input type="number" min="1" max="9999" data-tape-no></label>
+      <button class="btn small-btn" data-load>Play it</button>
+      <button class="btn small-btn" data-share>Copy a link</button>
+      <label class="check"><input type="checkbox" data-still> Still reels</label>
+    </div>
+  </section>
+
+  <aside class="shelf" aria-label="Shelf">
+    <h2>Your shelf</h2>
+    <p class="muted small" data-shelf-empty>Tapes you keep sit here. Every tape number is one song, so a kept tape always sounds the same.</p>
+    <ol class="spines" data-shelf></ol>
+    <h2>Played tonight</h2>
+    <ol class="spines recent" data-recent></ol>
+  </aside>
+
+  <p class="fine">Night Tape is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. There are no recordings: each song is composed from its tape number and played by little synths, live, so it works offline and never runs out. The rain is borrowed from Rain Window. Your shelf stays in this browser.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

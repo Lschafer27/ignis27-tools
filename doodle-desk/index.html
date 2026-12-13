@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodle Desk · Ignis27 Tools</title>
+<meta name="description" content="A sketchbook in your browser: pencil, ink pen, marker and watercolour with pen pressure, a fill that stays inside your lines, layers like tracing paper, symmetry, QuickShape (hold still and wobbly lines snap straight), and a timelapse you can save as a GIF. Works offline; nothing is uploaded. Free, open source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%223%22 width=%2212%22 height=%2212%22 rx=%221%22 fill=%22%23f7f1e3%22/%3E%3Cpath d=%22M4 2v3M7 2v3M10 2v3M13 2v3%22 stroke=%22%23555%22 stroke-width=%221.2%22/%3E%3Cpath d=%22M5 12c2-4 4 1 6-4%22 stroke=%22%233d4fb8%22 stroke-width=%221.4%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body class="dd">
+<header class="dd-top">
+  <a class="mark" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" fill="#f7f1e3"/><path d="M6 2.5v4M10 2.5v4M14 2.5v4M18 2.5v4" stroke="#6b6b6b" stroke-width="1.6" stroke-linecap="round"/><path d="M7 17c3-6 6 2 10-6" stroke="#3d4fb8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></a>
+  <h1 class="app-name">Doodle Desk</h1>
+  <span class="tagline">A sketchbook with pressure, layers and a timelapse</span>
+  <span class="spacer"></span>
+  <button class="btn" data-watch>Watch it drawn</button>
+  <button class="btn" data-gif>Timelapse GIF</button>
+  <button class="btn btn-primary" data-png>Save picture</button>
+  <button class="btn" data-new>New page</button>
+  <a class="plain" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+</header>
+
+<main class="desk">
+  <aside class="cup-side">
+    <div class="cup" role="radiogroup" aria-label="Tools" data-tools></div>
+    <div class="extras">
+      <label class="toggle" title="Draw on one side, the other side follows (S)"><input type="checkbox" data-sym> <span>Mirror</span></label>
+      <label class="toggle" title="Hold still at the end of a stroke and it snaps to a line, ellipse or box"><input type="checkbox" data-quick checked> <span>QuickShape</span></label>
+      <label class="toggle" title="Smooths shaky lines"><input type="checkbox" data-steady checked> <span>Steady hand</span></label>
+    </div>
+    <div class="notes">
+      <p class="note-title">Paper</p>
+      <div class="paper-picks" data-papers></div>
+      <select data-ruling aria-label="Paper ruling"></select>
+    </div>
+  </aside>
+
+  <section class="book">
+    <div class="spiral" aria-hidden="true"></div>
+    <div class="page" data-page>
+      <canvas class="paper" data-paper></canvas>
+      <div class="layers-stack" data-stack></div>
+      <canvas class="wet" data-wet></canvas>
+      <div class="sym-line" data-sym-line hidden></div>
+      <span class="snap-chip" data-snap hidden></span>
+    </div>
+    <p class="status" data-status aria-live="polite">Pick a pencil from the cup and draw. Hold Alt and click to pick up a colour from the page.</p>
+  </section>
+
+  <aside class="tin-side">
+    <div class="tin">
+      <p class="tin-title">Paint tin</p>
+      <div class="pans" role="radiogroup" aria-label="Colours" data-pans></div>
+      <label class="mix">Mix your own <input type="color" data-colour></label>
+      <p class="holding" data-holding></p>
+    </div>
+    <div class="rulers">
+      <label class="ruler"><span>Size <output data-size-out></output></span><input type="range" min="1" max="120" data-size></label>
+      <label class="ruler"><span>Strength <output data-opacity-out></output></span><input type="range" min="5" max="100" data-opacity></label>
+    </div>
+    <div class="sheets">
+      <p class="sheets-title">Layers <button class="mini" data-add-layer title="Add a sheet of tracing paper">+ Sheet</button></p>
+      <ol class="sheet-list" data-sheets></ol>
+    </div>
+  </aside>
+</main>
+
+<dialog class="lapse" data-lapse>
+  <canvas data-lapse-canvas></canvas>
+  <div class="lapse-bar"><span data-lapse-note></span><button class="btn" data-lapse-close>Close</button></div>
+</dialog>
+
+<p class="fine">Doodle Desk is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. Your page saves itself in this browser; nothing is uploaded. Keys: P pencil, I ink, M marker, W watercolour, E eraser, G fill, [ and ] size, S mirror, Ctrl+Z undo, Ctrl+Shift+Z redo.</p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

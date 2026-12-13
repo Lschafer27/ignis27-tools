@@ -1,7 +1,8 @@
 // Wiki Book Editor: the rules of Ignis Unity Kit's GameWiki and LineCodes, in JavaScript, with no DOM. They must
 // match the C# in package/Runtime exactly: tests/unity-kit.test.mjs checks the same examples as the package's tests.
 
-export const HOW_TO = "How to play", CONTROLS = "Controls";
+export const HOW_TO = "How to play";
+export const CONTROLS = "Controls";
 
 // ---- line codes ---------------------------------------------------------------------------------------------------
 const enc = new TextEncoder();

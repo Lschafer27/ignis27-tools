@@ -1,0 +1,105 @@
+/* Theme: a tape deck at night. Midnight teal room, brushed-metal deck, an amber display, cream cassette label with
+   handwriting, piano-key transport buttons. The cassette is the hero; the shelf of kept tapes sits beside it. MIT. */
+:root {
+  --base: #0d1a1f; --base-2: #12242a; --panel: #15282e; --panel-2: #1c3238;
+  --line: rgba(160, 210, 205, .16); --line-strong: rgba(242, 181, 74, .55);
+  --text: #e6efe9; --muted: #9db4b0; --accent: #f2b54a; --accent-2: #7fd6c8; --on-accent: #2a1a02;
+  --soft: rgba(21, 40, 46, .7); --sunk: #0a1417; --canvas-bg: #0a1417;
+  --topbar: transparent; --glow: radial-gradient(900px 520px at 30% -10%, #1e3a40 0%, transparent 60%), radial-gradient(700px 500px at 100% 110%, #2a1e1a 0%, transparent 60%);
+  --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-head: system-ui, "Segoe UI", Roboto, sans-serif; --head-track: .02em; --h1-size: 20px; --h2-size: 12.5px; --radius: 6px; --body-size: 14px;
+  --hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+  --metal: linear-gradient(180deg, #c9cfd1 0%, #a9b0b3 48%, #8f979b 100%);
+}
+
+body.nt { min-height: 100vh; background: var(--glow), var(--base); }
+.nt-top { display: flex; align-items: center; gap: 12px; padding: 14px 26px 6px; max-width: 1180px; margin: 0 auto; }
+.nt-top .mark { display: grid; }
+.nt-top h1 { margin: 0; letter-spacing: .14em; text-transform: uppercase; }
+.nt-top .tagline { color: var(--muted); font-size: 13.5px; }
+.nt-top .spacer { flex: 1; }
+.nt-top .plain { color: var(--muted); font-size: 13.5px; }
+
+.hifi { max-width: 1180px; margin: 0 auto; padding: 12px 26px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 26px; align-items: start; }
+
+/* The deck: one brushed-metal slab. */
+.deck { border-radius: 14px; padding: 22px 24px 20px; background: var(--metal); color: #1d2427;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(0, 0, 0, .25), 0 26px 50px rgba(0, 0, 0, .55);
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px), var(--metal); }
+
+.bay { border-radius: 10px; padding: 16px; background: linear-gradient(180deg, #172126, #0c1215); box-shadow: inset 0 3px 12px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .6); }
+.cassette { display: block; width: 100%; max-height: 330px; }
+.cassette .shell { fill: #2c2f33; stroke: #1b1d20; stroke-width: 2; }
+.cassette .label { fill: #efe5cf; }
+.cassette .label-band { fill: #e07a5f; }
+.cassette .side { fill: #fff6e6; font: 700 16px var(--font-body); }
+.cassette .title { fill: #2a3a8c; font: 24px var(--hand); }
+.cassette .meta { fill: #5b4a3a; font: 12.5px var(--hand); }
+.cassette .window { fill: #3d3328; stroke: #1b1d20; stroke-width: 2; opacity: .92; }
+.cassette .tape { fill: #4a3424; }
+.cassette .hub { fill: #f4efe4; stroke: #8f8678; stroke-width: 2; }
+.cassette .spokes { stroke: #8f8678; stroke-width: 3; stroke-linecap: round; }
+.cassette .mouth { fill: #222428; }
+.cassette .hole { fill: #0c0d0f; }
+.cassette .screw { fill: #8a8f94; }
+
+.lcd { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; border-radius: 8px;
+  background: linear-gradient(180deg, #1d1407, #2a1d09); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .8); color: #ffc46a;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; text-shadow: 0 0 6px rgba(255, 170, 60, .45); }
+.lcd-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.counter { font-size: 28px; letter-spacing: .04em; }
+.of { opacity: .7; font-size: 14px; }
+.part { font-size: 13px; opacity: .85; text-transform: uppercase; letter-spacing: .1em; margin-left: 6px; }
+.vu { position: relative; width: 120px; height: 52px; border-radius: 6px 6px 3px 3px; background: radial-gradient(120px 90px at 50% 120%, #fff3d6, #f0d9a4); overflow: hidden; flex: none; }
+.vu span { position: absolute; left: 8px; top: 5px; font-size: 10px; color: #7a5318; text-shadow: none; letter-spacing: .1em; }
+.vu::before { content: ""; position: absolute; left: 14px; right: 14px; top: 14px; height: 30px; border-top: 2px solid #7a5318; border-radius: 50% 50% 0 0 / 100% 100% 0 0; opacity: .5; }
+.vu::after { content: ""; position: absolute; right: 16px; top: 16px; width: 22px; height: 10px; border-top: 3px solid #c0392b; border-radius: 0 60% 0 0; opacity: .7; }
+.vu i { position: absolute; left: calc(50% - 1px); bottom: -6px; width: 2px; height: 50px; background: #2a1a0a; transform-origin: 50% 100%; transform: rotate(-48deg); }
+
+/* Piano-key transport: long metal keys that press down. */
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+.pkey { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px 8px; border: 1px solid #6c7478; border-radius: 4px 4px 8px 8px;
+  background: linear-gradient(180deg, #eef1f2, #c2c8cb); color: #2a3236; font: 600 12px var(--font-body); cursor: pointer;
+  box-shadow: 0 5px 0 #7b8387, 0 7px 10px rgba(0, 0, 0, .35); transition: transform .08s, box-shadow .08s; }
+.pkey:active, .pkey[aria-pressed="true"] { transform: translateY(4px); box-shadow: 0 1px 0 #7b8387, 0 2px 4px rgba(0, 0, 0, .3); }
+.pkey.play[aria-pressed="true"] { background: linear-gradient(180deg, #ffe2a8, #f2b54a); }
+.pkey.keep[aria-pressed="true"] { color: #c0392b; }
+.pkey:focus-visible { outline: 2px solid #1f7a6e; outline-offset: 2px; }
+
+.knobs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 20px; }
+.knob-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.knob { --v: 0; position: relative; width: 50px; height: 50px; border-radius: 50%; cursor: ns-resize; touch-action: none;
+  background: repeating-conic-gradient(from 0deg, #d8dde0 0 6deg, #b9c0c4 6deg 12deg); box-shadow: 0 0 0 4px #5d6569, 0 4px 8px rgba(0, 0, 0, .45); }
+.knob::after { content: ""; position: absolute; left: calc(50% - 2px); top: 4px; width: 4px; height: 14px; border-radius: 2px; background: #e0572f;
+  transform-origin: 50% 21px; transform: rotate(calc(-135deg + var(--v) * 270deg)); }
+.knob:focus-visible { outline: 2px solid #1f7a6e; outline-offset: 6px; }
+.knob-label { font: 700 11px var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #2a3236; }
+.knob-val { font: 11px ui-monospace, Consolas, monospace; color: #3d474b; min-height: 1em; }
+
+.tape-no { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, .15); font-size: 13px; }
+.tape-no input[type="number"] { width: 84px; margin-left: 6px; }
+.tape-no .check { color: #2a3236; }
+.deck .btn { background: #2a3236; color: #eef1f2; border-color: #1b2023; }
+
+/* The shelf: kept tapes as cassette spines. */
+.shelf h2 { color: var(--accent-2); text-transform: uppercase; letter-spacing: .14em; }
+.shelf h2 + p { margin-top: -2px; }
+.spines { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 6px; }
+.spine { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 3px; cursor: pointer; border: none; width: 100%; text-align: left;
+  background: linear-gradient(90deg, var(--c, #e07a5f) 0 10px, #efe5cf 10px); color: #2a3a8c; font: 15px var(--hand); box-shadow: 0 3px 6px rgba(0, 0, 0, .35); }
+.spine small { margin-left: auto; font: 11px ui-monospace, Consolas, monospace; color: #6b5a4a; }
+.spine:hover, .spine:focus-visible { transform: translateX(3px); }
+.spine.now { outline: 2px solid var(--accent); }
+.spine-row { display: flex; gap: 4px; }
+.spine-row .forget { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 6px; }
+.recent .spine { opacity: .85; }
+
+.fine { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; max-width: 760px; margin: 4px 0 0; }
+
+@media (max-width: 900px) {
+  .hifi { grid-template-columns: 1fr; }
+  .knobs { grid-template-columns: repeat(3, 1fr); }
+  .nt-top .tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pkey, .spine { transition: none; } }
+.cassette .window-edge { fill: none; stroke: #1b1d20; stroke-width: 2; }

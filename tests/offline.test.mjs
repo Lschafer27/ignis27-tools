@@ -8,7 +8,7 @@ import { join } from "node:path";
 import vm from "node:vm";
 
 const ROOT = new URL("..", import.meta.url);
-for (const tool of ["pixel-cleaner", "credits-builder", "walk-sheet", "planet-forge", "storefront", "unity-kit", "real-world-terminal"]) {
+for (const tool of ["pixel-cleaner", "credits-builder", "walk-sheet", "planet-forge", "storefront", "unity-kit", "real-world-terminal", "rain-window", "night-tape", "doodle-desk"]) {
   test(`${tool} bundles into one offline file`, () => {
     const out = join(mkdtempSync(join(tmpdir(), "offline-")), `${tool}.html`);
     execFileSync(process.execPath, [new URL("build/offline.mjs", ROOT).pathname.replace(/^\/([A-Za-z]:)/, "$1"), tool, out]);

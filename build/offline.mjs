@@ -41,6 +41,8 @@ for (const file of order) {
   });
   if (/^\s*import\s/m.test(src)) throw new Error(`${file}: unsupported import form`);
   const names = [];
+  // `export const A = 1, B = 2;` would only export A: refuse it rather than ship a page that breaks offline.
+  if (/^export\s+(const|let)\s+[A-Za-z_$][\w$]*\s*=[^;\n(){}[\]]*,\s*[A-Za-z_$][\w$]*\s*=/m.test(src)) throw new Error(`${file}: one name per export line, please`);
   src = src.replace(/^export\s+(async\s+function|function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => { names.push(name); return `${kind} ${name}`; });
   if (/^\s*export\s/m.test(src)) throw new Error(`${file}: unsupported export form`);
   js += `\n// ---- ${relative(ROOT, file).replace(/\\/g, "/")}\nconst ${idOf(file)} = (() => {\n${src}\nreturn { ${names.join(", ")} };\n})();\n`;
