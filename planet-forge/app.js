@@ -126,7 +126,8 @@ function drawMaps() {
   toCanvas(heightImage(surface), $("[data-heights]"));
 }
 function sizePlanet() {
-  const cv = $("[data-planet]"), S = st.s.size, z = Math.max(1, Math.min(st.zoom, Math.floor(Math.max(320, Math.min(640, innerHeight - 330)) / S)));
+  const lens = $("[data-lens]"), room = lens ? Math.min(lens.clientWidth, lens.clientHeight) * 0.72 : Math.max(320, Math.min(640, innerHeight - 330));
+  const cv = $("[data-planet]"), S = st.s.size, z = Math.max(1, Math.min(st.zoom, Math.floor(room / S)));
   cv.width = S; cv.height = S; cv.style.width = cv.style.height = S * z + "px";
   $("[data-zoom-out]").textContent = z + "×";
 }
@@ -137,7 +138,7 @@ function drawPlanet() {
 }
 function drawSheet() {
   const cv = $("[data-sheet]"); toCanvas(sheet.sheet, cv);
-  const z = Math.max(1, Math.min(3, Math.floor(900 / sheet.sheet.width)));
+  const z = 1;   // the plate scales it down to fit; the download is full size
   cv.style.width = sheet.sheet.width * z + "px"; cv.style.height = sheet.sheet.height * z + "px";
   $("[data-sheet-dims]").textContent = `${sheet.sheet.width}×${sheet.sheet.height} · ${sheet.frames} frames of ${sheet.frameW}×${sheet.frameH}, ${sheet.cols} per row`;
 }
@@ -220,4 +221,14 @@ const fold = $("[data-fold]");
 fold.addEventListener("click", () => {
   const open = !document.body.classList.toggle("folded");
   fold.setAttribute("aria-expanded", String(open));
+  fold.textContent = open ? "Lens only" : "Open the notes";
+  sizePlanet(); drawPlanet();
 });
+
+// ---- the atlas: ribbon bookmarks open one leaf at a time; the lens follows the window size --------------------------
+for (const r of $$("[data-ribbon]")) r.addEventListener("click", () => {
+  for (const x of $$("[data-ribbon]")) x.setAttribute("aria-pressed", String(x === r));
+  for (const l of $$("[data-leaf]")) l.hidden = l.dataset.leaf !== r.dataset.ribbon;
+});
+let resizeTimer = 0;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { sizePlanet(); drawPlanet(); }, 120); });
