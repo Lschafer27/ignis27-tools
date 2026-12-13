@@ -1,0 +1,92 @@
+{
+  "title": "Field Guide",
+  "intro": "Everything on the island",
+  "order": [
+    "Creatures",
+    "Places"
+  ],
+  "entries": [
+    {
+      "category": "How to play",
+      "title": "Your first day",
+      "body": "Wake up, water the garden, then walk down to the pier.\n\nThe <b>bell</b> rings at noon: that's when the ferry comes.",
+      "tags": [
+        "start",
+        "day"
+      ],
+      "see": [
+        "Old Pier"
+      ]
+    },
+    {
+      "category": "Creatures",
+      "title": "Mossback",
+      "body": "Slow, friendly, loves rain. Leave a cabbage by the pond and one will visit.",
+      "icon": "Icons/mossback",
+      "tags": [
+        "rain",
+        "pond"
+      ],
+      "see": [
+        "Pond"
+      ]
+    },
+    {
+      "category": "Creatures",
+      "title": "Rain frog",
+      "body": "Sings before storms. Count the croaks: one per hour until the rain.",
+      "tags": [
+        "weather"
+      ]
+    },
+    {
+      "category": "Creatures",
+      "title": "Lantern moth",
+      "body": "Only comes out after dark. Follows anything that glows.",
+      "tags": [
+        "night"
+      ],
+      "see": [
+        "Lantern oil"
+      ]
+    },
+    {
+      "category": "Places",
+      "title": "Pond",
+      "body": "Fills up when it rains. <i>Something</i> lives at the bottom.",
+      "see": [
+        "Mossback",
+        "Rain frog"
+      ]
+    },
+    {
+      "category": "Places",
+      "title": "Old Pier",
+      "body": "Where the boats used to come in. The ferry still stops here twice a day.",
+      "tags": [
+        "boats",
+        "ferry"
+      ],
+      "see": [
+        "Ferry ticket"
+      ]
+    },
+    {
+      "category": "Items",
+      "title": "Lantern oil",
+      "body": "Keeps a lantern lit through one night.",
+      "icon": "Icons/oil",
+      "tags": [
+        "shop"
+      ]
+    },
+    {
+      "category": "Items",
+      "title": "Watering can",
+      "body": "",
+      "tags": [
+        "tools"
+      ]
+    }
+  ]
+}

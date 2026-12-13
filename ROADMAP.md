@@ -12,7 +12,7 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Built: v0.1 + offline build |
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Built: v0.1 |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
-| 8 | **Ignis Unity Kit** | Unity package (UPM) | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Planned: extract from the games |
+| 8 | **Ignis Unity Kit** | Unity package (UPM) + web editor | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Built: v0.1 |
 | 9 | **Real World Terminal** | Desktop/web app | PixelHub's offline life tools | Planned: port out of Unity |
 | 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
 
@@ -52,7 +52,15 @@ The Ignis27 home page as a kit: a JSON file of worlds becomes a static site with
 credits page. Python stdlib only; planets are painted in the browser by Planet Forge's core, or from your own textures. Four
 themes. Later: a theme of your own colours, and moons.
 
-## 7–10
+## 8. Ignis Unity Kit (built)
+
+A clean Unity package written from the games' shared code, not copied from it: GameWiki (window built in code, JSON books,
+pages from data tables, search, stars), GameAudio, LineCodes, DevArgs and DevCapture. EditMode tests run under both input
+systems. The Wiki Book Editor writes the books, previews the window, and looks up line codes; its JavaScript rules are
+tested against the same examples and the same saved book as the C#. Later: an options window, save slots, a tutorial
+overlay.
+
+## 7, 9, 10
 
 See the table. Moonclay is freeware with private code, so it lives outside this open-source repo. The Unity Kit and Real World Terminal need
 extraction work; PixelHub needs its public edition first.

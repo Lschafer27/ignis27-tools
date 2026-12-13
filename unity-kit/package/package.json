@@ -1,0 +1,24 @@
+{
+  "name": "com.ignis27.unity-kit",
+  "version": "0.1.0",
+  "displayName": "Ignis Unity Kit",
+  "description": "Small, dependable pieces from the Ignis27 Studios games: an in-game wiki window with search, a sound and ambience player with crossfades, stable short codes for dialogue lines and objectives, and command-line flags so tools can screenshot a built game.",
+  "unity": "2022.3",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/Lschafer27/ignis27-tools/tree/main/unity-kit",
+  "dependencies": {
+    "com.unity.ugui": "1.0.0"
+  },
+  "keywords": ["wiki", "audio", "dialogue", "playtest", "screenshot"],
+  "author": {
+    "name": "Ignis27 Studios",
+    "url": "https://ignis27.itch.io"
+  },
+  "samples": [
+    {
+      "displayName": "Wiki and sound demo",
+      "description": "One script that fills a wiki, opens it with F1 and plays a click on every page turn.",
+      "path": "Samples~/Demo"
+    }
+  ]
+}

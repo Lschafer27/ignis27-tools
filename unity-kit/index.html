@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiki Book Editor · Ignis Unity Kit · Ignis27 Tools</title>
+<meta name="description" content="Write the in-game wiki for a Unity game as a card catalogue: categories, pages, see-also links and a live in-game preview, saved as the JSON book Ignis Unity Kit's GameWiki reads. Also looks up line codes for a script. Free, open source, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221%22 y=%222%22 width=%2214%22 height=%2212%22 rx=%221%22 fill=%22%236b4426%22/%3E%3Crect x=%223%22 y=%224%22 width=%2210%22 height=%223%22 fill=%22%23f3ead6%22/%3E%3Crect x=%223%22 y=%229%22 width=%2210%22 height=%223%22 fill=%22%23f3ead6%22/%3E%3Crect x=%227%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%23c9a04a%22/%3E%3Crect x=%227%22 y=%2210%22 width=%222%22 height=%221%22 fill=%22%23c9a04a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="catalogue.css">
+</head>
+<body class="wbe">
+<header class="lintel">
+  <a class="plate" href="/" data-home title="Ignis27 Tools"><span class="plate-name">Wiki Book Editor</span><span class="plate-sub">for Ignis Unity Kit</span></a>
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" data-tab-btn="catalogue" aria-pressed="true">Catalogue</button>
+    <button class="tab" data-tab-btn="codes" aria-pressed="false">Line codes</button>
+  </nav>
+  <span class="spacer"></span>
+  <button class="brass" data-new>New book</button>
+  <label class="brass">Open book…<input type="file" accept=".json,application/json" data-open hidden></label>
+  <button class="brass" data-demo>Sample book</button>
+  <button class="brass strong" data-save>Save book</button>
+  <a class="brass plain" href="https://github.com/Lschafer27/ignis27-tools/tree/main/unity-kit">Source</a>
+</header>
+
+<main class="hall">
+  <section class="pane" data-tab="catalogue">
+    <div class="ledger">
+      <label class="ledger-field"><span>Book title</span><input type="text" data-book-title spellcheck="false" placeholder="Lantern Bay wiki"></label>
+      <label class="ledger-field wide"><span>Line under the title</span><input type="text" data-book-intro placeholder="Everything in the bay"></label>
+      <label class="ledger-field"><span>Search the catalogue</span><input type="search" data-search placeholder="rain, pier, lantern..."></label>
+      <details class="notes-pop">
+        <summary data-notes-count>No notes</summary>
+        <ol class="notes-list" data-notes></ol>
+      </details>
+    </div>
+
+    <div class="room">
+      <aside class="cabinet" aria-label="Categories">
+        <p class="cabinet-head">Drawers</p>
+        <ol class="drawers" data-drawers></ol>
+        <button class="add-drawer" data-add-cat>+ New drawer</button>
+      </aside>
+
+      <section class="tray" aria-label="Pages in this drawer">
+        <div class="tray-head">
+          <input class="drawer-name" type="text" data-cat-name spellcheck="false" aria-label="Drawer name">
+          <span class="tray-count" data-tray-count></span>
+        </div>
+        <ol class="cards" data-cards></ol>
+        <button class="add-card" data-add-card>+ New card</button>
+      </section>
+
+      <section class="desk" aria-label="The open card">
+        <div class="empty-desk" data-desk-empty>
+          <p class="big">The catalogue is empty</p>
+          <p>Each drawer is a wiki category, each card a page. Start a new card, open a book you have, or look around the sample.</p>
+          <p class="empty-actions"><button class="brass strong" data-demo-2>Open the sample book</button> <button class="brass" data-add-card-2>Write the first card</button></p>
+        </div>
+        <article class="index-card" data-editor hidden>
+          <div class="card-top">
+            <input class="card-title" type="text" data-f="title" spellcheck="true" placeholder="Page title" aria-label="Title">
+            <button class="trash" data-delete title="Throw this card away">Remove</button>
+          </div>
+          <div class="card-grid">
+            <label><span>Drawer</span><input type="text" data-f="category" list="cats" spellcheck="false"></label>
+            <label><span>Icon <small>(Resources path)</small></span><input type="text" data-f="icon" spellcheck="false" placeholder="e.g. Icons/frog"></label>
+            <label><span>Search words <small>(commas)</small></span><input type="text" data-f="tags" spellcheck="false" placeholder="e.g. weather, night"></label>
+            <label><span>See also <small>(page titles, commas)</small></span><input type="text" data-f="see" spellcheck="false" placeholder="e.g. Another page"></label>
+          </div>
+          <label class="body-field"><span>Text <small>&lt;b&gt; &lt;i&gt; &lt;color=#e0a35a&gt; work; a blank line starts a paragraph</small></span>
+            <textarea data-f="body" rows="7" spellcheck="true"></textarea></label>
+          <ul class="card-notes" data-card-notes></ul>
+        </article>
+        <datalist id="cats" data-cat-list></datalist>
+
+        <figure class="preview">
+          <figcaption>In the game <small>how GameWiki's window will show this book</small></figcaption>
+          <div class="game" data-preview></div>
+        </figure>
+      </section>
+    </div>
+  </section>
+
+  <section class="pane codes-pane" data-tab="codes" hidden>
+    <div class="codes-desk">
+      <article class="sheet">
+        <h2>Line codes for a script</h2>
+        <p>Paste dialogue, one line per row. Each line gets the code <code>LineCodes.Hash(prefix, line)</code> makes in the game, so a
+          playtester's "<b>TAV-2EF55</b> didn't make sense" leads straight back to the line.</p>
+        <div class="codes-row">
+          <label class="ledger-field"><span>Prefix</span><input type="text" data-prefix value="TAV" maxlength="8" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" data-speakers checked> "Name: line" means a speaker, not part of the line</label>
+          <label class="ledger-field"><span>Find a code</span><input type="search" data-find-code placeholder="TAV-2EF55" spellcheck="false"></label>
+        </div>
+        <textarea class="script" data-script rows="10" spellcheck="false">Keeper: The lamp has not gone out in forty years.
+You: Then why does it flicker?
+Keeper: Because someone down in the bay is answering it.</textarea>
+        <p class="hint" data-code-hint></p>
+      </article>
+      <article class="sheet">
+        <h2>Codes <button class="brass small" data-copy-codes>Copy as a table</button></h2>
+        <table class="codes"><thead><tr><th>Line</th><th>Code</th><th>Speaker</th><th>Text</th></tr></thead><tbody data-codes></tbody></table>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="baseboard">Wiki Book Editor is part of <a href="https://github.com/Lschafer27/ignis27-tools/tree/main/unity-kit">Ignis Unity Kit</a>, free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>.
+  Your book is kept in this browser until you save it; nothing is uploaded.</footer>
+<p class="toast" data-toast hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>
