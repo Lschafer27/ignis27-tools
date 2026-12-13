@@ -66,12 +66,12 @@ function add(name, texts) {
   packs.set(p.id, p);
 }
 
-$("[data-folder]").addEventListener("change", (e) => {
+for (const inp of document.querySelectorAll("[data-folder], [data-folder-2]")) inp.addEventListener("change", (e) => {
   addFolderFiles([...e.target.files].map((file) => ({ path: file.webkitRelativePath || file.name, file })));
   e.target.value = "";
 });
 $("[data-zips]").addEventListener("change", (e) => { addZips([...e.target.files]); e.target.value = ""; });
-$("[data-demo]").addEventListener("click", () => {
+for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => {
   for (const [name, text] of SAMPLES) add(name, text ? [{ path: "LICENSE.txt", text }] : []);
   render();
 });
