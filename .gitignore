@@ -1,2 +1,4 @@
 _samples/
 node_modules/
+# Rainlight scene pictures: licensed for the website copy only, never committed (see rainlight/README.md)
+rainlight/scenes/

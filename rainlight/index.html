@@ -4,115 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rainlight · Ignis27 Tools</title>
-<meta name="description" content="A little café in your browser: a window onto eight places in any weather, a menu board of nineteen sounds (rain, café murmur, a fire, the sea, birds...), a tape radio that writes its own lofi songs, a focus timer and a to-do notebook. Every sound and song is made live, so it works offline. Free, open source.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221.5%22 y=%221.5%22 width=%2213%22 height=%2213%22 rx=%222%22 fill=%22%232a3a5c%22 stroke=%22%23c08a5a%22 stroke-width=%221.4%22/%3E%3Cpath d=%22M8 1.5v13M1.5 8h13%22 stroke=%22%23c08a5a%22 stroke-width=%221.1%22/%3E%3Ccircle cx=%2211.3%22 cy=%224.7%22 r=%221.4%22 fill=%22%23ffd08a%22/%3E%3Cpath d=%22M4 3.5l-.7 2M5 10l-.7 2M11 10l-.7 2%22 stroke=%22%23bcd0ff%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../shared/tool.css">
-<link rel="stylesheet" href="cafe.css">
+<meta name="description" content="A calm place to study or unwind: pick a scene (rainy cafés, meadows, woods, the sea, moonlit nights), mix nineteen sounds, put on a lofi radio that writes its own songs, and run a focus timer. Free, nothing to install.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221.5%22 y=%221.5%22 width=%2213%22 height=%2213%22 rx=%223%22 fill=%22%231c1a24%22/%3E%3Cpath d=%22M5 4l-1 3M8.5 4l-1 3M12 4l-1 3M6.5 9l-1 3M10 9l-1 3%22 stroke=%22%23f0b870%22 stroke-width=%221.3%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="room.css">
 </head>
-<body class="rl">
-<header class="rl-top">
-  <a class="mark" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#2a3a5c" stroke="#c08a5a" stroke-width="2"/><path d="M12 2.5v19M2.5 12h19" stroke="#c08a5a" stroke-width="1.6"/><circle cx="17" cy="7" r="2" fill="#ffd08a"/><path d="M6 5.5l-1 3M7.5 15l-1 3M16.5 15l-1 3" stroke="#bcd0ff" stroke-width="1.3" stroke-linecap="round"/></svg></a>
-  <h1 class="neon">Rainlight</h1>
-  <span class="tagline">A little café with a window, a radio and the rain</span>
-  <span class="spacer"></span>
-  <label class="sleep">Sleep timer <select data-sleep><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">90 min</option></select></label>
-  <span class="sleep-left" data-sleep-left></span>
-  <button class="btn" data-copy-link>Copy a link</button>
-  <a class="plain" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
-</header>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scenes" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></symbol>
+  <symbol id="i-sounds" viewBox="0 0 24 24"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5v14l9-7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M18 5v14L9 12z" fill="currentColor" stroke="none"/><path d="M6 5v14"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+</svg>
 
-<main class="cafe">
-  <section class="booth">
-    <div class="wall-lamp" aria-hidden="true"></div>
-    <div class="frame">
-      <canvas class="view" data-view aria-label="The view through the window"></canvas>
-      <p class="caption"><b data-view-name></b> <span data-view-blurb></span></p>
-      <p class="wake" data-wake>Click anywhere to hear the café</p>
-      <div class="sill">
-        <svg class="plant" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 44c-2-14-12-20-20-22 4 10 10 18 20 22zM30 44c1-15 8-26 18-30-2 12-8 24-18 30zM30 44c-6-8-8-18-4-30 6 9 7 20 4 30z" fill="#5f8f4e"/><path d="M30 44c-2-14-12-20-20-22M30 44c1-15 8-26 18-30" stroke="#456c38" stroke-width="1.2" fill="none"/><path d="M16 44h28l-4 24H20z" fill="#c4704a"/><rect x="14" y="42" width="32" height="6" rx="1.5" fill="#d98a5f"/></svg>
-        <svg class="cat" data-cat viewBox="0 0 120 60" aria-hidden="true"><path d="M10 56c0-18 14-30 36-30 8 0 14 2 18 4l6-14 6 12h12l6-12 6 14c4 4 6 10 6 16v10z" fill="#1b1622"/><path d="M106 56c8 0 12-4 12-10" stroke="#1b1622" stroke-width="5" stroke-linecap="round" fill="none" data-tail/></svg>
-        <svg class="clock" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#f6ecd8" stroke="#7a5236" stroke-width="3"/><g stroke="#3a2a20" stroke-linecap="round"><line x1="20" y1="20" x2="20" y2="11" stroke-width="2.4" data-hh/><line x1="20" y1="20" x2="20" y2="7" stroke-width="1.6" data-mh/><line x1="20" y1="22" x2="20" y2="6" stroke-width=".8" stroke="#b2503a" data-sh/></g><circle cx="20" cy="20" r="1.6" fill="#3a2a20"/></svg>
-      </div>
+<!-- the scene: two picture/video layers that cross-fade, the drawn fallback, and rain on the glass -->
+<div class="stage" data-stage>
+  <div class="layer" data-layer><img alt=""><video muted loop playsinline preload="none"></video></div>
+  <div class="layer" data-layer><img alt=""><video muted loop playsinline preload="none"></video></div>
+  <canvas class="drawn" data-drawn hidden></canvas>
+  <canvas class="glass" data-glass></canvas>
+  <div class="shade"></div>
+</div>
+
+<div class="ui" data-ui>
+  <header class="top">
+    <a class="brand" href="/" data-home title="Ignis27 Tools">Rainlight</a>
+    <div class="caption"><strong data-scene-name></strong><span data-scene-blurb></span></div>
+    <span class="grow"></span>
+    <div class="tools">
+      <label class="pill sleep" title="Sleep timer: fades everything out">
+        <svg><use href="#i-moon"/></svg>
+        <select data-sleep aria-label="Sleep timer"><option value="0">Sleep off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">90 min</option></select>
+      </label>
+      <button class="icon" data-copy-link title="Copy a link to this scene, these sounds and this tape"><svg><use href="#i-link"/></svg></button>
+      <button class="icon" data-fullscreen title="Full screen (F)"><svg><use href="#i-full"/></svg></button>
+      <button class="icon" data-hide-ui title="Hide the controls (H). Move the mouse to bring them back."><svg><use href="#i-hide"/></svg></button>
     </div>
-    <div class="under">
-      <div class="postcards" role="radiogroup" aria-label="The view" data-views></div>
-      <div class="times" role="radiogroup" aria-label="Time of day" data-times></div>
-      <label class="still"><input type="checkbox" data-still> Still window</label>
-    </div>
+  </header>
 
-    <div class="table">
-      <section class="radio" aria-label="The radio">
-        <svg class="cassette" viewBox="0 0 400 250" aria-hidden="true">
-          <rect x="6" y="6" width="388" height="238" rx="16" class="shell"/>
-          <rect x="30" y="24" width="340" height="146" rx="8" class="label"/>
-          <rect x="30" y="24" width="340" height="26" rx="8" class="label-band"/>
-          <text x="44" y="43" class="side" data-side>A</text>
-          <text x="200" y="78" class="title" text-anchor="middle" data-title>Rainlight</text>
-          <text x="200" y="160" class="meta" text-anchor="middle" data-meta></text>
-          <rect x="96" y="88" width="208" height="58" rx="29" class="window"/>
-          <clipPath id="rl-window"><rect x="96" y="88" width="208" height="58" rx="29"/></clipPath>
-          <g clip-path="url(#rl-window)">
-            <g data-reel-l><circle cx="140" cy="117" r="34" class="tape" data-tape-l/><circle cx="140" cy="117" r="13" class="hub"/><path d="M140 106v6M149.5 122.5l-5.2-3M130.5 122.5l5.2-3" class="spokes"/></g>
-            <g data-reel-r><circle cx="260" cy="117" r="15" class="tape" data-tape-r/><circle cx="260" cy="117" r="13" class="hub"/><path d="M260 106v6M269.5 122.5l-5.2-3M250.5 122.5l5.2-3" class="spokes"/></g>
-          </g>
-          <rect x="96" y="88" width="208" height="58" rx="29" class="window-edge"/>
-          <path d="M70 244l20-48h220l20 48z" class="mouth"/>
-          <circle cx="22" cy="22" r="4" class="screw"/><circle cx="378" cy="22" r="4" class="screw"/><circle cx="22" cy="228" r="4" class="screw"/><circle cx="378" cy="228" r="4" class="screw"/>
-        </svg>
-        <div class="radio-side">
-          <p class="lcd" aria-live="polite"><span data-counter>0:00</span> / <span data-length>0:00</span> <b data-part>Press play</b></p>
-          <div class="transport" role="group" aria-label="Tape">
-            <button data-restart title="Back to the start of this tape (←)" aria-label="Rewind"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
-            <button class="play" data-play aria-pressed="false" title="Play or pause the music (Space)" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" data-play-icon><path d="M7 5v14l12-7z" fill="currentColor"/></svg></button>
-            <button data-next title="A new tape (→)" aria-label="New tape"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5v14l11-7zM16 5h2v14h-2z" fill="currentColor"/></svg></button>
-            <button data-keep aria-pressed="false" title="Keep this tape on your shelf" aria-label="Keep"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg></button>
-          </div>
-          <div class="knobs" data-knobs></div>
-          <select class="shelf" data-shelf aria-label="Your shelf of kept tapes"></select>
-        </div>
-      </section>
+  <p class="toast" data-toast role="status" aria-live="polite"></p>
+  <button class="wake" data-wake>Click anywhere to start the sound</button>
 
-      <section class="cup" aria-label="Focus timer">
-        <svg class="mug" viewBox="0 0 120 110" aria-hidden="true">
-          <g class="steam" data-steam><path d="M42 30c-6-8 6-12 0-22M60 28c-6-8 6-12 0-22M78 30c-6-8 6-12 0-22" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-linecap="round" fill="none"/></g>
-          <ellipse cx="60" cy="104" rx="50" ry="6" fill="rgba(0,0,0,.25)"/>
-          <path d="M24 38h72v42c0 14-12 24-26 24H50c-14 0-26-10-26-24z" fill="#efe6d6"/>
-          <path d="M96 48c16 0 16 26 0 26" stroke="#efe6d6" stroke-width="7" fill="none"/>
-          <ellipse cx="60" cy="38" rx="36" ry="7" fill="#6b4226"/>
-          <ellipse cx="60" cy="38" rx="36" ry="7" fill="none" stroke="#d9cdb8" stroke-width="2"/>
-          <circle cx="60" cy="72" r="20" fill="none" stroke="#d9cdb8" stroke-width="5"/>
-          <circle cx="60" cy="72" r="20" fill="none" stroke="#c0553a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 60 72)" data-dial/>
-        </svg>
-        <div class="timer">
-          <p class="time" data-timer-time>25:00</p>
-          <p class="timer-what" data-timer-what>Focus</p>
-          <div class="modes" role="radiogroup" aria-label="Timer" data-modes><button data-mode="focus">Focus</button><button data-mode="short">Break</button><button data-mode="long">Long break</button></div>
-          <div class="timer-row"><button class="btn small" data-timer-go>Start</button><button class="btn small" data-timer-reset>Reset</button>
-            <select data-focus-len aria-label="Focus length"><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
-          <p class="beans" data-beans title="Focus sessions finished today"></p>
-        </div>
-      </section>
-
-      <section class="notebook" aria-label="Tonight's list">
-        <p class="nb-title">Tonight's list</p>
-        <form data-todo-form><input data-todo-input placeholder="Add something to do…" maxlength="120" aria-label="New item"></form>
-        <ul class="todos" data-todos></ul>
-        <button class="nb-clear" data-todo-clear>Cross off the done ones</button>
-      </section>
+  <!-- one panel at a time, above the dock -->
+  <section class="panel" data-panel="scenes" hidden aria-label="Scenes">
+    <div class="tabs" data-scene-tabs role="tablist"></div>
+    <div class="cards" data-scene-cards></div>
+    <div class="panel-foot">
+      <div class="seg" data-times role="radiogroup" aria-label="Time of day" hidden></div>
+      <span class="label">Rain on the glass</span>
+      <div class="seg" data-glass-level role="radiogroup" aria-label="Rain on the glass"></div>
+      <span class="grow"></span>
+      <label class="check"><input type="checkbox" data-keep-sounds> Keep my sounds</label>
+      <label class="check"><input type="checkbox" data-still> Still</label>
     </div>
   </section>
 
-  <aside class="board" aria-label="Menu board">
-    <h2>Specials</h2>
-    <div class="specials" data-specials></div>
-    <h2>Today's blend <span class="board-actions"><button data-keep-blend title="Keep this blend under Specials">Keep</button><button data-hush aria-pressed="false" title="Hush every sound (the radio has its own button)">Hush</button></span></h2>
-    <p class="brewing" data-brewing aria-live="polite"></p>
-    <div class="menu" data-menu></div>
-    <label class="vol">Sound level <input type="range" min="0" max="100" data-volume></label>
-  </aside>
-</main>
+  <section class="panel" data-panel="sounds" hidden aria-label="Sounds">
+    <div class="tabs" data-sound-tabs role="tablist"></div>
+    <div class="rows" data-sound-rows></div>
+    <div class="panel-foot">
+      <span class="label">Sounds</span>
+      <input type="range" min="0" max="100" data-volume aria-label="Sounds volume" class="wide">
+      <button class="btn" data-hush aria-pressed="false">Pause sounds</button>
+      <button class="btn" data-save-blend>Save this blend</button>
+    </div>
+  </section>
 
-<p class="fine">Rainlight is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. There are no recordings or pictures: every sound, song and view is made in your browser as you listen, so it works offline and never repeats exactly. Your blends, tapes, list and timer stay in this browser. Keys: Space plays or pauses the radio, ← rewinds, → puts in a new tape.</p>
+  <section class="panel" data-panel="music" hidden aria-label="Lofi radio">
+    <div class="now">
+      <div class="tape-art" data-tape-art aria-hidden="true"><span data-side>A</span></div>
+      <div class="now-text">
+        <strong data-title></strong>
+        <span data-meta></span>
+        <div class="bar"><i data-progress></i></div>
+        <span class="small"><span data-counter>0:00</span> / <span data-length>0:00</span> · <span data-part>Press play</span></span>
+      </div>
+      <div class="transport">
+        <button class="icon" data-restart title="Back to the start (←)"><svg><use href="#i-back"/></svg></button>
+        <button class="icon big" data-play title="Play or pause (Space)"><svg data-play-icon><use href="#i-play"/></svg></button>
+        <button class="icon" data-next title="A new tape (→)"><svg><use href="#i-next"/></svg></button>
+        <button class="icon" data-keep aria-pressed="false" title="Keep this tape on your shelf"><svg><use href="#i-heart"/></svg></button>
+      </div>
+    </div>
+    <div class="rows two" data-knobs></div>
+    <h3>Your shelf</h3>
+    <div class="shelf" data-shelf></div>
+    <p class="hint">Every tape number is its own song, written as it plays: chords, bass, a melody and swung drums, through a tape with a little wobble and hiss.</p>
+  </section>
+
+  <section class="panel narrow" data-panel="focus" hidden aria-label="Focus timer">
+    <div class="seg center" data-modes role="radiogroup" aria-label="Timer mode">
+      <button data-mode="focus">Focus</button><button data-mode="short">Short break</button><button data-mode="long">Long break</button>
+    </div>
+    <div class="clock" data-timer-time>25:00</div>
+    <p class="what" data-timer-what>Focus</p>
+    <div class="center-row">
+      <button class="btn primary" data-timer-go>Start</button>
+      <button class="btn" data-timer-reset>Reset</button>
+    </div>
+    <div class="panel-foot">
+      <span class="label">Lengths</span>
+      <div class="seg" data-lengths role="radiogroup" aria-label="Focus and break lengths"></div>
+      <span class="grow"></span>
+      <span class="beans" data-beans title="Focus sessions finished today"></span>
+    </div>
+  </section>
+
+  <section class="panel narrow" data-panel="notes" hidden aria-label="To do">
+    <form class="todo-form" data-todo-form>
+      <input data-todo-input placeholder="Add something to do…" maxlength="80" aria-label="Something to do">
+      <button class="btn primary">Add</button>
+    </form>
+    <ul class="todos" data-todos></ul>
+    <p class="hint" data-todo-empty>Nothing yet. Add what you mean to get done, and tick it off when it is.</p>
+    <div class="panel-foot"><span class="grow"></span><button class="btn" data-todo-clear hidden>Clear the done ones</button></div>
+  </section>
+
+  <section class="panel narrow" data-panel="about" hidden aria-label="About Rainlight">
+    <h3>Rainlight</h3>
+    <p>Pick a scene, set the sounds, put on the radio, start the timer. Everything stays in this browser.</p>
+    <p class="small"><b>Keys:</b> Space plays or pauses the radio · → a new tape · ← back to the start · F full screen · H hide the controls · Esc closes a panel</p>
+    <p class="small">The sounds and the music are made live in your browser, so nothing is recorded or downloaded. <a href="https://github.com/Lschafer27/ignis27-tools/tree/main/rainlight" target="_blank" rel="noopener">The code</a> is free and open source (MIT).</p>
+    <div data-credits></div>
+  </section>
+
+  <nav class="dock" aria-label="Rainlight">
+    <button data-open="scenes"><svg><use href="#i-scenes"/></svg><span>Scenes</span></button>
+    <button data-open="sounds"><svg><use href="#i-sounds"/></svg><span>Sounds</span><em data-sound-count></em></button>
+    <button data-open="music"><svg><use href="#i-music"/></svg><span>Radio</span></button>
+    <button data-open="focus"><svg><use href="#i-focus"/></svg><span>Focus</span><em data-timer-chip></em></button>
+    <button data-open="notes"><svg><use href="#i-notes"/></svg><span>To do</span><em data-todo-count></em></button>
+    <span class="sep"></span>
+    <div class="mini">
+      <button class="icon" data-mini-play title="Play or pause the radio (Space)"><svg data-mini-icon><use href="#i-play"/></svg></button>
+      <span class="mini-title" data-mini-title></span>
+    </div>
+    <span class="sep"></span>
+    <button class="icon" data-open="about" title="About and credits"><svg><use href="#i-info"/></svg></button>
+  </nav>
+</div>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>

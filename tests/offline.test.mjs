@@ -17,6 +17,7 @@ for (const tool of ["pixel-cleaner", "credits-builder", "walk-sheet", "planet-fo
     assert.ok(!/^\s*(import|export)\s/m.test(script), "no module syntax left");
     assert.doesNotThrow(() => new vm.Script(script));
     assert.ok(!/<link rel="stylesheet"/.test(html), "styles inlined");
-    assert.match(html, /data:font\/woff;base64,/);
+    // tools on the shared stylesheet carry its font inline (Rainlight has its own, font-free stylesheet)
+    if (readFileSync(new URL(`${tool}/index.html`, ROOT), "utf8").includes("shared/tool.css")) assert.match(html, /data:font\/woff;base64,/);
   });
 }

@@ -1,32 +1,42 @@
 # Rainlight
 
-A little café in your browser. Sit by the window, pick what's outside, set the sounds on the menu board, put a tape in
-the radio, and get some work done.
+A calm place to study or unwind. A scene fills the screen: rainy cafés, meadows, woods, the sea, moonlit nights. A small
+dock at the bottom opens one panel at a time:
 
-- **The window**: eight views painted in code (Rainy Street, Neon Canal, Pine Woods, Sea Shore, Meadow Hill, Snowy
-  Cabin, Mountain Lake, Rooftops), at your own time of day or pinned to morning, day, dusk or night. The sounds show
-  outside too: rain on the glass, clouds lit by distant thunder, trees in the wind, fireflies with the crickets, birds
-  at dawn, the café cat. **Still window** stops all motion (it is slow anyway; nothing flashes).
-- **The menu board**: nineteen sounds in four groups (Rain, Café, Cosy, Outside), a slider each; click a name to turn it
-  on or off. **Specials** set the sounds with a view and time to match; **Keep** puts your own blend on the board.
-  **Hush** quiets the sounds without stopping the radio.
-- **The radio**: lofi that writes itself. Every tape number is one song (chords, bass, a melody on kalimba, flute or
-  keys, swung drums) played through a tape with wobble, warmth and hiss. Keep tapes on your shelf with ♥.
-- **The cup**: a focus timer (15 to 50 minutes) with breaks, a soft bell, and a bean for every session today.
-- **The notebook**: tonight's list.
-- **Sleep timer** fades everything out; **Copy a link** shares the view, time, blend and tape.
+- **Scenes**: pick what you look at. Moving scenes loop slowly; the Corner Café follows your clock (day, dusk, night).
+  Add rain on the glass (light or heavy) to any scene. **Still** stops all motion, and nothing ever flashes.
+  Picking a scene sets sounds to match, unless you tick **Keep my sounds**.
+- **Sounds**: nineteen sounds in four groups (Rain, Café, Cosy, Outside), each with a slider. **Playing** lists what's on,
+  **Blends** has ready-made mixes and the ones you save. **Pause sounds** stops them without stopping the radio.
+- **Radio**: lofi that writes itself. Every tape number is one song (chords, bass, a melody on kalimba, flute or keys,
+  swung drums) played through a tape with wobble, warmth and hiss. Keep tapes on your shelf with ♥.
+- **Focus**: a timer (25/5, 50/10, 15/3 or 90/15) with a long break every fourth round, a soft bell, and a dot for every
+  session today. While it runs, the time shows in the dock.
+- **To do**: tonight's list.
 
-Keys: **Space** plays or pauses the radio, **←** rewinds, **→** puts in a new tape.
+The controls fade after a few seconds without the mouse; **H** hides them at once. The top bar has a sleep timer that
+fades everything out, a link that reopens the same scene, sounds and tape, and full screen.
 
-Every sound, song and view is generated in the browser: there are no recordings or pictures, so it works offline and
-there is nothing to license. Your blends, tapes, list and timer stay in this browser (localStorage).
+Keys: **Space** plays or pauses the radio, **←** back to the start of the tape, **→** a new tape, **F** full screen,
+**H** hide the controls, **Esc** closes a panel.
+
+Every sound and song is generated in the browser: there are no recordings. Your settings, tapes and list stay in this
+browser (localStorage).
+
+## The pictures
+
+The scene pictures are the same ones as in Rainlight in the studio's game launcher, limited to packs whose licences
+allow use in an app (credited in the app's ⓘ panel). Those licences don't allow handing the files on, so they are **not
+in this repo** and not under its MIT licence: the website adds them as `scenes/` (pictures, cards, loops and a
+`manifest.json`), built by the site's `tools/rainlight_scenes.py`. Without them (this repo on its own, or the offline
+copy) Rainlight shows its drawn views instead (`views.js`), which need no files at all.
 
 ## Files
 
-- `ambience.js`: the sound recipes, loop rendering, the menu and specials (no DOM; `tests/rainlight-ambience.test.mjs`).
+- `scenes.js`: the scene list (no DOM; `tests/rainlight-scenes.test.mjs`).
+- `ambience.js`: the sound recipes, loop rendering, the sounds and blends (no DOM; `tests/rainlight-ambience.test.mjs`).
 - `music.js`: the composer (no DOM; `tests/rainlight-music.test.mjs`).
 - `mixer.js` and `deck.js`: Web Audio playback of the sounds and the tapes, sharing one AudioContext.
-- `views.js`: the window. `app.js`: the café.
+- `glass.js`: rain on the glass. `views.js`: the drawn views. `app.js` and `room.css`: the room.
 
-Rainlight grew out of two earlier tools, Rain Window (the sounds) and Night Tape (the radio), and the café room in the
-studio's game launcher.
+Rainlight grew out of two earlier tools, Rain Window (the sounds) and Night Tape (the radio).

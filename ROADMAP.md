@@ -72,11 +72,12 @@ and a printable week planner.
 
 ## 11. Rainlight (built)
 
-Rain Window and Night Tape were too alike as two tools, so they became one café: the window (eight views drawn in code,
-time of day, weather that follows the sounds), the menu board (nineteen synthesised sounds in Rain, Café, Cosy and
-Outside, plus specials and kept blends), the radio (the seeded lofi composer through a tape chain), a focus timer and
-a to-do notebook, all on one AudioContext. Later: a view that changes with real local weather (opt-in, offline
-fallback), and WAV export of a tape.
+Rain Window and Night Tape were too alike as two tools, so they became one. The first café layout (a drawn window,
+a chalkboard, a radio on a table) was too busy, so v0.2 follows Rainlight in the game launcher: a full-screen scene,
+one dock, one glass panel at a time. The scene pictures are the launcher's, limited to packs licensed for use in an app,
+and live only on the website (not in this MIT repo); the drawn views stand in without them. Next: the studio's own
+painted scenes (a GPT brief for eight is written) so the set can grow and ship everywhere, and a view that
+follows real local weather (opt-in).
 
 ## 12. Doodle Desk (built)
 
