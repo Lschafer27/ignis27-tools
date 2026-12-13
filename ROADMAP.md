@@ -5,13 +5,13 @@ entirely in the browser: no install, no upload, and files never leave your compu
 
 | # | Tool | Form | Comes from | Status |
 |---|------|------|------------|--------|
-| 1 | **Pixel Grid Cleaner** | Web app | Mythweaver AI-art importer (cut-out, palette-first downscale, despeckle, outline) | Built: v0.1 |
-| 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Next |
-| 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Planned |
+| 1 | **Pixel Grid Cleaner** | Web app | Mythweaver AI-art importer (cut-out, palette-first downscale, despeckle, outline) | Built: v0.1 + offline build |
+| 2 | **Credits Builder** | Web app (pick a folder) | the studio credits script + licence scanner | Built: v0.1 + offline build |
+| 3 | **Walk Sheet Studio** | Web app | Sprite mirroring + walk-sheet tools (24×32 rows, 4 directions) | Next |
 | 4 | **Planet Forge** | Web app | the studio site planet generator (3D value noise on the sphere, seamless textures) | Planned |
 | 5 | **Storefront Maker** | Web app | the itch storefront script (covers + preview sheets) | Planned |
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Planned |
-| 7 | **Moonclay Web** | Hosted web app | The Moonclay app (Vite + React, already browser-based) | Planned: needs a static build check |
+| 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
 | 8 | **Ignis Unity Kit** | Unity package (UPM) | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Planned: extract from the games |
 | 9 | **Real World Terminal** | Desktop/web app | PixelHub's offline life tools | Planned: port out of Unity |
 | 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
@@ -24,7 +24,7 @@ entirely in the browser: no install, no upload, and files never leave your compu
 - Each web tool is a plain folder (`index.html` + ES modules), so the Ignis27 site can serve it at `/apps/<tool>/`.
 - Pure logic lives in a DOM-free `core.js` with tests under `tests/` (`node --test`).
 
-## 2. Credits Builder (next)
+## 2. Credits Builder (built)
 
 Pick a folder (or drop a zip). It reads every LICENSE, README and credits file, classifies each pack (CC0, CC BY, CC BY-SA, OFL,
 "commercial OK", non-commercial, unknown), flags packs that need attribution or forbid commercial use, and writes:
@@ -53,5 +53,5 @@ star map, world pages and a credits page. Python stdlib only.
 
 ## 7–10
 
-See the table. Moonclay Web needs a check that its build runs without the dev server. The Unity Kit and Real World Terminal need
+See the table. Moonclay is freeware with private code, so it lives outside this open-source repo. The Unity Kit and Real World Terminal need
 extraction work; PixelHub needs its public edition first.

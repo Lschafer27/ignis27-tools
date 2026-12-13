@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credits Builder · Ignis27 Tools</title>
+<meta name="description" content="Point it at your game's asset folder: it reads every licence and readme, flags non-commercial and credit-required packs, and writes your credits page, in-game credits and a licence report. Free, open source, runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%222%22 fill=%22%23ff9a4a%22/%3E%3Crect x=%222%22 y=%227%22 width=%229%22 height=%222%22 fill=%22%236fd3ff%22/%3E%3Crect x=%222%22 y=%2212%22 width=%2211%22 height=%222%22 fill=%22%236fd3ff%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/tool.css">
+<link rel="stylesheet" href="credits.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" data-home><b>IGNIS27</b> TOOLS</a><span class="sep">/</span>
+  <h1>Credits Builder</h1>
+  <span class="spacer"></span>
+  <span class="pill" title="Your files are read on this device and never uploaded">Runs on your device</span>
+  <a class="btn" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+</header>
+
+<main class="app">
+  <aside class="controls" aria-label="Settings">
+    <section>
+      <h2>Your assets</h2>
+      <label class="btn btn-primary wide">Choose asset folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
+      <label class="btn wide mt">Add zip files…<input type="file" accept=".zip" multiple data-zips hidden></label>
+      <p class="muted small">Or drop folders and zips anywhere. Each top-level folder or zip counts as one pack.</p>
+      <button class="btn wide" data-demo>Try with sample packs</button>
+    </section>
+    <section>
+      <h2>Credits</h2>
+      <label class="field"><span>Title</span><input type="text" value="Credits" data-title></label>
+      <label class="check"><input type="checkbox" checked data-optional> Also list packs that don't need credit</label>
+      <p class="muted small">Over-crediting is fine; missing a credit isn't.</p>
+    </section>
+    <section data-export hidden>
+      <h2>Export</h2>
+      <div class="grid2">
+        <button class="btn" data-dl="html">Credits page</button>
+        <button class="btn" data-dl="md">Markdown</button>
+        <button class="btn" data-dl="txt">In-game text</button>
+        <button class="btn" data-dl="csv">Licence report</button>
+      </div>
+      <button class="btn wide mt" data-copy>Copy Markdown</button>
+      <p class="muted small mt">Your edits are kept in this browser, so you can come back to them.</p>
+    </section>
+    <section>
+      <p class="muted small">This tool reads licence text and shows the sentence behind each verdict. It isn't legal advice: when a pack matters, read its licence yourself.</p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="empty" data-empty>
+      <div class="drop">
+        <p class="big">Drop your asset folder here</p>
+        <p class="muted">Credits Builder reads every LICENSE, README and CREDITS file, works out what each pack's licence asks for,
+          and flags anything non-commercial, share-alike or unclear before you ship.</p>
+        <p class="muted small">Nothing is uploaded: the files are read in this browser tab.</p>
+      </div>
+    </div>
+    <div data-main hidden>
+      <div class="summary" data-summary role="group" aria-label="Filter packs"></div>
+      <div class="table-wrap">
+        <table class="packs">
+          <thead><tr><th class="c-inc" title="Include in the credits">Use</th><th>Pack</th><th>Creator</th><th>Link</th><th>Licence</th><th>Credit</th><th>Commercial</th><th class="c-more"><span class="sr-only">Details</span></th></tr></thead>
+          <tbody data-rows></tbody>
+        </table>
+      </div>
+      <details class="preview" open>
+        <summary>Preview</summary>
+        <div class="preview-body" data-preview></div>
+      </details>
+    </div>
+  </section>
+</main>
+<footer class="foot muted small">
+  Credits Builder is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the credits pipeline for the studio's own games.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

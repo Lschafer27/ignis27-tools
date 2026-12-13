@@ -6,6 +6,7 @@ studio's own games. The web tools run entirely in your browser: nothing is uploa
 | Tool | What it does |
 |------|--------------|
 | [Pixel Grid Cleaner](pixel-cleaner/) | Turns AI-made, upscaled or painted art into clean pixel-art sprites: finds the hidden pixel grid, removes the background, limits the palette, cleans stray pixels and adds an outline. Batch mode exports a ZIP. |
+| [Credits Builder](credits-builder/) | Point it at your asset folder (or zips): it reads every licence and readme, flags non-commercial, share-alike and unclear packs, shows the sentence behind each verdict, and writes a credits page, Markdown, in-game credits text and a CSV licence report. |
 
 More are on the way: see [ROADMAP.md](ROADMAP.md).
 
@@ -18,6 +19,17 @@ python -m http.server 8000     # then open http://localhost:8000/pixel-cleaner/
 ```
 
 (Opening `index.html` straight from disk won't work: browsers block ES modules on `file://`.)
+
+## Offline single-file builds
+
+Each tool can be packed into one self-contained HTML file (scripts, styles and font inlined) that works offline,
+even opened straight from disk:
+
+```sh
+node build/offline.mjs pixel-cleaner dist/pixel-cleaner.html
+```
+
+The same file, zipped as `index.html`, is what an itch.io HTML5 upload needs.
 
 ## Tests
 
