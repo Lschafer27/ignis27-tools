@@ -9,87 +9,88 @@
 <link rel="stylesheet" href="../shared/tool.css">
 <link rel="stylesheet" href="store.css">
 </head>
-<body>
-<header class="topbar">
-  <a class="brand" href="/" data-home><b>IGNIS27</b> TOOLS</a><span class="sep">/</span>
-  <h1>Storefront Maker</h1>
-  <span class="spacer"></span>
-  <span class="pill" title="Your images are read on this device and never uploaded">Runs on your device</span>
-  <a class="btn" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+<body class="sfm">
+<header class="awning">
+  <div class="awning-row">
+    <a class="sign" href="/" data-home title="Ignis27 Tools"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9l2-5h14l2 5" fill="none" stroke="#2a0d05" stroke-width="2"/><rect x="4" y="9" width="16" height="11" rx="2" fill="#2a0d05"/><rect x="9" y="13" width="6" height="7" fill="#ffc65a"/></svg><h1>Storefront Maker</h1></a>
+    <span class="spacer"></span>
+    <label class="tag-btn primary">Choose a folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
+    <label class="tag-btn">Add images or a zip…<input type="file" accept="image/*,.zip" multiple data-files hidden></label>
+    <button class="tag-btn" data-demo-2>Demo pack</button>
+    <a class="tag-btn plain" href="https://github.com/Lschafer27/ignis27-tools">Source</a>
+  </div>
+  <p class="status" data-info hidden></p>
 </header>
 
-<main class="app">
-  <aside class="controls" aria-label="Settings">
-    <section>
-      <h2>Your pack</h2>
-      <label class="btn btn-primary wide">Choose a folder…<input type="file" webkitdirectory multiple data-folder hidden></label>
-      <label class="btn wide mt">Add images or a zip…<input type="file" accept="image/*,.zip" multiple data-files hidden></label>
-      <p class="muted small">Or drop a folder, images or a zip anywhere. One group per sub-folder (Characters, Items...).</p>
-      <p class="small" data-info hidden></p>
-    </section>
-    <section data-need hidden>
-      <h2>Words</h2>
-      <label class="field"><span>Pack title</span><input type="text" data-title spellcheck="false"></label>
-      <label class="field"><span>Kind of pack</span><input type="text" data-kind spellcheck="false" value="Game Asset Pack"></label>
-      <label class="field"><span>Subtitle</span><input type="text" data-sub spellcheck="false" placeholder="made from the counts"></label>
-    </section>
-    <section data-need hidden>
-      <h2>Groups</h2>
-      <p class="muted small">Untick a group to leave it out. "Cover" picks the rows on the cover (up to 4). Animation sheets show their first frame; set a frame size if one isn't found.</p>
-      <ol class="groups" data-groups></ol>
-    </section>
-    <section data-need hidden>
-      <h2>Look</h2>
-      <div class="pair">
-        <label class="field"><span>Theme</span><select data-theme></select></label>
-        <label class="field"><span>Font</span><select data-font></select></label>
+<main class="shop">
+  <div class="window" data-empty>
+    <div class="window-card">
+      <p class="eyebrow">Open for business</p>
+      <p class="big">Set out your asset pack</p>
+      <p>Drop a folder of sprites with a sub-folder per kind (Characters, Items, Tiles...). It is laid out as a store page:
+        a 630×500 cover, a preview sheet per group, a labelled contact sheet of everything and the listing text to paste in.</p>
+      <div class="window-actions">
+        <label class="tag-btn primary">Choose a folder…<input type="file" webkitdirectory multiple data-folder-2 hidden></label>
+        <button class="tag-btn" data-demo>Try the demo pack</button>
       </div>
-      <div class="pair">
-        <label class="field"><span>Sheet width</span><select data-width><option value="960">960 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
-        <label class="field"><span>Per preview</span><select data-per><option value="24">up to 24</option><option value="48" selected>up to 48</option><option value="96">up to 96</option><option value="0">all</option></select></label>
-      </div>
-      <label class="check"><input type="checkbox" checked data-labels> Name under each sprite</label>
-      <label class="check"><input type="checkbox" checked data-panels> Tile behind each sprite</label>
-    </section>
-    <section class="export" data-need hidden>
-      <h2>Export</h2>
-      <button class="btn btn-primary wide" data-save-zip>Download page art (ZIP)</button>
-      <button class="btn wide mt" data-save-cover>Cover only (PNG)</button>
-      <p class="muted small">The ZIP holds the cover, the preview sheets, the contact sheet pages and the listing text.</p>
-    </section>
-  </aside>
+      <p class="fine">Nothing is uploaded: everything happens in this browser tab.</p>
+    </div>
+  </div>
 
-  <section class="stage">
-    <div class="empty" data-empty>
-      <div class="drop">
-        <p class="big">Drop an asset pack here</p>
-        <p class="muted">A folder of sprites, with a sub-folder per kind (Characters, Items, Tiles...). You get a 630×500 store cover,
-          a preview sheet per group, a labelled contact sheet of everything and a contents listing to paste into your page.</p>
-        <p><button class="btn" data-demo>Try the demo pack</button></p>
-        <p class="muted small">Nothing is uploaded: everything happens in this browser tab.</p>
+  <article class="store-page" data-work hidden>
+    <section class="hero">
+      <figure class="cover">
+        <canvas data-cover width="630" height="500"></canvas>
+        <figcaption>Cover · 630 × 500</figcaption>
+      </figure>
+      <div class="headline">
+        <input class="kind" type="text" data-kind spellcheck="false" value="Game Asset Pack" aria-label="Kind of pack">
+        <input class="title" type="text" data-title spellcheck="false" aria-label="Pack title">
+        <input class="sub" type="text" data-sub spellcheck="false" placeholder="Subtitle: made from the counts" aria-label="Subtitle">
+        <p class="hint">Click the words above to change them.</p>
+        <div class="buy">
+          <button class="buy-btn" data-save-zip>Download page art (ZIP)</button>
+          <button class="tag-btn" data-save-cover>Cover only (PNG)</button>
+        </div>
+        <p class="fine">The ZIP holds the cover, the preview sheets, the contact sheet pages and the listing text.</p>
+        <section class="card shelves">
+          <h2>Shelves</h2>
+          <p class="fine">One shelf per group. Untick to leave it out; "Cover" picks the rows on the cover (up to 4). Sheets show their first frame: set a frame size if one isn't found.</p>
+          <ol class="groups" data-groups></ol>
+        </section>
       </div>
-    </div>
-    <div data-work hidden>
-      <div class="cover-row">
-        <figure class="view">
-          <figcaption><span>Cover</span><span class="muted small">630 × 500, the itch.io cover size</span></figcaption>
-          <div class="canvas-wrap"><canvas data-cover width="630" height="500"></canvas></div>
-        </figure>
-        <figure class="view listing">
-          <figcaption><span>Listing text</span><button class="btn small-btn" data-copy>Copy</button></figcaption>
+    </section>
+
+    <div class="cols">
+      <div class="main-col">
+        <h2>Screenshots <span data-prev-note></span></h2>
+        <div class="sheets" data-previews></div>
+        <h2>Everything in the pack <span data-contact-note></span></h2>
+        <div class="sheets" data-contact></div>
+      </div>
+      <aside class="side-col">
+        <section class="card">
+          <h2>Look</h2>
+          <div class="pair">
+            <label class="field"><span>Theme</span><select data-theme></select></label>
+            <label class="field"><span>Font</span><select data-font></select></label>
+          </div>
+          <div class="pair">
+            <label class="field"><span>Sheet width</span><select data-width><option value="960">960 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
+            <label class="field"><span>Per preview</span><select data-per><option value="24">up to 24</option><option value="48" selected>up to 48</option><option value="96">up to 96</option><option value="0">all</option></select></label>
+          </div>
+          <label class="check"><input type="checkbox" checked data-labels> Name under each sprite</label>
+          <label class="check"><input type="checkbox" checked data-panels> Tile behind each sprite</label>
+        </section>
+        <section class="card listing">
+          <h2>Listing text <button class="tag-btn small" data-copy>Copy</button></h2>
           <textarea data-listing readonly spellcheck="false"></textarea>
-        </figure>
-      </div>
-      <h2 class="out-head">Preview sheets <span class="muted small" data-prev-note></span></h2>
-      <div class="sheets" data-previews></div>
-      <h2 class="out-head">Contact sheet <span class="muted small" data-contact-note></span></h2>
-      <div class="sheets" data-contact></div>
+        </section>
+      </aside>
     </div>
-  </section>
+    <p class="foot">Storefront Maker is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the script that makes the studio's own itch.io asset pack pages.</p>
+  </article>
 </main>
-<footer class="foot muted small">
-  Storefront Maker is free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the script that makes the studio's own itch.io asset pack pages.
-</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

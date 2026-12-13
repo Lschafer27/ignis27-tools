@@ -72,7 +72,7 @@ async function fromFiles(files) {
   }
   await loadPack(items);
 }
-$("[data-folder]").addEventListener("change", (e) => fromFiles([...e.target.files]));
+for (const inp of document.querySelectorAll("[data-folder], [data-folder-2]")) inp.addEventListener("change", (e) => { fromFiles([...e.target.files]); e.target.value = ""; });
 $("[data-files]").addEventListener("change", (e) => fromFiles([...e.target.files]));
 addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
@@ -91,7 +91,7 @@ addEventListener("drop", async (e) => {
   for (const en of entries) await walk(en, "");
   if (files.length) fromFiles(files);
 });
-$("[data-demo]").addEventListener("click", () => {
+for (const b of document.querySelectorAll("[data-demo], [data-demo-2]")) b.addEventListener("click", () => {
   const list = demoPack().map(({ path, img }) => {
     const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
     c.getContext("2d").putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
@@ -113,6 +113,14 @@ function groupList() {
     const [inc, name] = li.querySelectorAll(".g-top input"), [cov, fw, fh] = li.querySelectorAll(".g-meta input");
     inc.checked = g.include; name.value = g.label; cov.checked = g.cover;
     li.querySelector(".g-top span").textContent = g.items.length;
+    const first = recs[g.items[0]];
+    if (first) {
+      const th = document.createElement("canvas"), b = first.box, k = Math.min(56 / b.w, 56 / b.h);
+      th.className = "g-thumb"; th.width = 56; th.height = 56;
+      const x = th.getContext("2d"); x.imageSmoothingEnabled = k < 1;
+      x.drawImage(first.src, b.x, b.y, b.w, b.h, (56 - b.w * k) / 2, (56 - b.h * k) / 2, b.w * k, b.h * k);
+      li.prepend(th);
+    }
     fw.value = g.fw || ""; fh.value = g.fh || "";
     li.querySelector(".sheets-note").textContent = sheets ? `${sheets} sheet${sheets > 1 ? "s" : ""}: first frame` : "";
     inc.addEventListener("change", () => { g.include = inc.checked; li.classList.toggle("off", !g.include); render(); });
