@@ -3,7 +3,7 @@
 // app, not handing the files on), so the website adds them in scenes/ with a manifest.json naming the ones it has.
 // With no manifest (this repo, the offline copy) the app falls back to the views drawn in views.js. No DOM here.
 
-export const SCENE_GROUPS = ["Café", "Meadows", "Woods", "Water & Sky", "Night"];
+export const SCENE_GROUPS = ["Café", "Cosy Rooms", "Meadows", "Woods", "Water & Sky", "Night"];
 
 const MEADOW = { birds: 0.35, wind: 0.18 };
 const WOOD = { birds: 0.28, wind: 0.22 };
@@ -14,6 +14,8 @@ const NIGHT_SEA = { waves: 0.35, crickets: 0.12 };
 
 // id, name, group, accent, starting sounds, blurb, and how it moves: "video" loops scenes/<id>.mp4; still ones drift.
 // times: a still scene with day / dusk / night pictures (scenes/<id>_day.jpg ...), picked by your clock.
+// own: one of our own paintings, kept in own/ (always there); the rest come from the site's licensed scenes/ folder.
+const O = (group, id, name, tint, mix, blurb, glass = 0) => ({ id, name, group, tint, mix, blurb, video: false, glass, pixel: false, own: true });
 const S = (group, id, name, tint, mix, blurb, more = {}) => ({ id, name, group, tint, mix, blurb, video: false, glass: 0, pixel: group !== "Café", ...more });
 
 export const SCENES = [
@@ -52,6 +54,17 @@ export const SCENES = [
   S("Night", "v_moonlit_sea", "Moonlit Sea", "#6a90e0", NIGHT_SEA, "A small moon through broken cloud over a dark sea."),
   S("Night", "v_northern_lights", "Northern Lights", "#5ad0c0", NIGHT, "Green and blue light hanging over the mountains."),
   S("Night", "v_night_pines", "Night Pines", "#7a90c0", NIGHT, "Pine trees in silhouette and clouds crossing the stars."),
+
+  // Our own paintings (2026-12-15, made for Rainlight): these ARE in the repo (own/), so every copy has them.
+  O("Cosy Rooms", "own_bookshop", "Bookshop Café", "#e0a060", { rain: 0.4, murmur: 0.1, clock: 0.08 }, "Shelves to the ceiling, an empty armchair and a cup of tea, the wet street glowing outside.", 1),
+  O("Cosy Rooms", "own_attic_study", "Attic Study", "#7fb07a", { rain: 0.45, clock: 0.08 }, "Rain streaming over the skylight, a green lamp on the desk and the cat asleep on its cushion.", 1),
+  O("Cosy Rooms", "own_train", "Train Window", "#c48ad0", { rain: 0.5, wind: 0.08 }, "A coffee on the little table and wet fields sliding by under a purple-orange sky.", 1),
+  O("Cosy Rooms", "own_library", "Lamplit Library", "#7cc08a", { rain: 0.35, clock: 0.12, thunder: 0.06 }, "Green-shaded lamps down the long table, rain on the tall arched windows."),
+  O("Cosy Rooms", "own_library_gallery", "Library Gallery", "#e0b070", { rain: 0.3, murmur: 0.08, clock: 0.1 }, "Balconies of books, a chandelier, and a chair left pulled out by the window."),
+  O("Cosy Rooms", "own_tea_house", "Tea House Veranda", "#8ac070", { rain: 0.4, stream: 0.2, simmer: 0.15, birds: 0.08 }, "Doors open onto a green garden, rain dripping from the roof edge, tea for two on the low table."),
+  O("Cosy Rooms", "own_lighthouse", "Lighthouse Room", "#6a90c0", { waves: 0.4, wind: 0.3, thunder: 0.15 }, "A stove glowing and a telescope at the window, the storm sea rolling outside.", 1),
+  O("Cosy Rooms", "own_greenhouse", "Rooftop Greenhouse", "#e8a0b0", { rain: 0.35, birds: 0.25 }, "Pots and hanging ferns under the glass, the city waking up pink behind the rain.", 1),
+  O("Cosy Rooms", "own_snowy_cabin", "Snowy Cabin", "#8ab0e8", { wind: 0.25, clock: 0.06 }, "The fire going, a blanket on the armchair and snow falling on the frozen lake under the moon."),
 ];
 
 export const TIMES_OF_DAY = ["day", "dusk", "night"];
@@ -64,7 +77,8 @@ export function timeOfDay(hour) {
 /** The files a scene uses, relative to the app: the picture (for this time of day), its card, and its loop. */
 export function sceneFiles(scene, time = "day") {
   const still = scene.times ? `${scene.id}_${time}` : scene.id;
-  return { still: `scenes/${still}.jpg`, thumb: `scenes/thumbs/${still}.jpg`, video: scene.video ? `scenes/${scene.id}.mp4` : "" };
+  const dir = scene.own ? "own" : "scenes";
+  return { still: `${dir}/${still}.jpg`, thumb: `${dir}/thumbs/${still}.jpg`, video: scene.video ? `${dir}/${scene.id}.mp4` : "" };
 }
 
 export const sceneById = (id) => SCENES.find((s) => s.id === id);

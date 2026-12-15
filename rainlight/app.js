@@ -112,12 +112,13 @@ const photoTime = () => (TIMES_OF_DAY.includes(keep.time) ? keep.time : timeOfDa
 const drawnHour = () => hourOf(TIMES.some((t) => t.id === keep.time) ? keep.time : "clock", timeNow());
 
 function sceneList(photos, have) {
-  if (photos) return SCENES.filter((s) => have.includes(s.id));
-  // no pictures here (the code on its own, or the offline copy): the drawn views, each with a fitting set of sounds
-  return VIEWS.map((v) => {
+  const own = SCENES.filter((s) => s.own);   // our own paintings ship with the code, so every copy has them
+  if (photos) return SCENES.filter((s) => s.own || have.includes(s.id));
+  // no licensed pictures here (the code on its own, or the offline copy): our paintings + the drawn views
+  return own.concat(VIEWS.map((v) => {
     const p = PRESETS.find((x) => x.view === v.id);
     return { id: v.id, name: v.name, group: "Drawn", tint: "#e8a65a", blurb: v.blurb, drawn: true, mix: p ? p.mix : { rain: 0.5 }, glass: 0 };
-  });
+  }));
 }
 
 const layers = $$("[data-layer]");
@@ -571,8 +572,8 @@ async function start() {
   } catch { /* no pictures here: drawn views */ }
   state.photos = have.length > 0;
   state.list = sceneList(state.photos, have);
-  state.groups = state.photos ? SCENE_GROUPS.filter((g) => state.list.some((s) => s.group === g)) : ["Drawn"];
-  if (!state.photos) $("[data-credits]").replaceChildren(el("p", "small", "This copy has no scene pictures, so the views are drawn as you watch. The website's Rainlight has the full set of scenes."));
+  state.groups = SCENE_GROUPS.filter((g) => state.list.some((s) => s.group === g)).concat(state.photos ? [] : ["Drawn"]);
+  if (!state.photos) $("[data-credits]").replaceChildren(el("p", "small", "This copy has our own painted rooms and draws the other views as you watch. The website's Rainlight has the full set of scenes."));
   const first = state.list.find((s) => s.id === keep.scene) ?? state.list[0];
   sceneTab = first.group;
   renderSceneTabs(); renderCards();

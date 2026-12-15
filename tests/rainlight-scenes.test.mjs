@@ -28,3 +28,14 @@ test("files: stills, cards and loops by id; day / dusk / night pictures for the 
   assert.deepEqual(sceneFiles(sceneById("corner_cafe"), "dusk"), { still: "scenes/corner_cafe_dusk.jpg", thumb: "scenes/thumbs/corner_cafe_dusk.jpg", video: "" });
   assert.equal(sceneFiles(sceneById("v_full_moon")).video, "");
 });
+
+test("our own paintings live in own/ and every one has its picture and card in the repo", async () => {
+  const { existsSync } = await import("node:fs");
+  const own = SCENES.filter((s) => s.own);
+  assert.ok(own.length >= 9);
+  for (const s of own) {
+    const f = sceneFiles(s);
+    assert.ok(f.still.startsWith("own/") && f.video === "", s.id);
+    for (const p of [f.still, f.thumb]) assert.ok(existsSync(new URL("../rainlight/" + p, import.meta.url)), p);
+  }
+});
