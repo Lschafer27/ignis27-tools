@@ -14,7 +14,7 @@ const NIGHT_SEA = { waves: 0.35, crickets: 0.12 };
 
 // id, name, group, accent, starting sounds, blurb, and how it moves: "video" loops scenes/<id>.mp4; still ones drift.
 // times: a still scene with day / dusk / night pictures (scenes/<id>_day.jpg ...), picked by your clock.
-// own: one of our own paintings, kept in own/ (always there); the rest come from the site's licensed scenes/ folder.
+// own: one of the Cosy Rooms, made for Rainlight (AI-generated, then chosen and prepared by hand), kept in own/ (always there); the rest come from the site's licensed scenes/ folder.
 const O = (group, id, name, tint, mix, blurb, glass = 0) => ({ id, name, group, tint, mix, blurb, video: false, glass, pixel: false, own: true });
 const S = (group, id, name, tint, mix, blurb, more = {}) => ({ id, name, group, tint, mix, blurb, video: false, glass: 0, pixel: group !== "Café", ...more });
 
@@ -55,7 +55,7 @@ export const SCENES = [
   S("Night", "v_northern_lights", "Northern Lights", "#5ad0c0", NIGHT, "Green and blue light hanging over the mountains."),
   S("Night", "v_night_pines", "Night Pines", "#7a90c0", NIGHT, "Pine trees in silhouette and clouds crossing the stars."),
 
-  // Our own paintings (2026-12-15, made for Rainlight): these ARE in the repo (own/), so every copy has them.
+  // The Cosy Rooms (2026-12-15, AI-generated for Rainlight): these ARE in the repo (own/), so every copy has them.
   O("Cosy Rooms", "own_bookshop", "Bookshop Café", "#e0a060", { rain: 0.4, murmur: 0.1, clock: 0.08 }, "Shelves to the ceiling, an empty armchair and a cup of tea, the wet street glowing outside.", 1),
   O("Cosy Rooms", "own_attic_study", "Attic Study", "#7fb07a", { rain: 0.45, clock: 0.08 }, "Rain streaming over the skylight, a green lamp on the desk and the cat asleep on its cushion.", 1),
   O("Cosy Rooms", "own_train", "Train Window", "#c48ad0", { rain: 0.5, wind: 0.08 }, "A coffee on the little table and wet fields sliding by under a purple-orange sky.", 1),
@@ -78,7 +78,8 @@ export function timeOfDay(hour) {
 export function sceneFiles(scene, time = "day") {
   const still = scene.times ? `${scene.id}_${time}` : scene.id;
   const dir = scene.own ? "own" : "scenes";
-  return { still: `${dir}/${still}.jpg`, thumb: `${dir}/thumbs/${still}.jpg`, video: scene.video ? `${dir}/${scene.id}.mp4` : "" };
+  const packed = (path) => globalThis.RAINLIGHT_FILES?.[path] ?? path;   // the one-file offline copy carries own/ inside it
+  return { still: packed(`${dir}/${still}.jpg`), thumb: packed(`${dir}/thumbs/${still}.jpg`), video: scene.video ? `${dir}/${scene.id}.mp4` : "" };
 }
 
 export const sceneById = (id) => SCENES.find((s) => s.id === id);

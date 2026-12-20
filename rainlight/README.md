@@ -32,7 +32,7 @@ in this repo** and not under its MIT licence: the website adds them as `scenes/`
 copy) Rainlight shows its drawn views instead (`views.js`), which need no files at all.
 
 The **Cosy Rooms** (bookshop café, attic study, train window, two libraries, tea house, lighthouse, rooftop greenhouse,
-snowy cabin) are different: they were painted for Rainlight itself, so they live in `own/` in this repo, under its
+snowy cabin) are different: they were made for Rainlight itself (AI-generated, then chosen and prepared by hand), so they live in `own/` in this repo, under its
 licence, and every copy shows them, the offline one included.
 
 ## Files

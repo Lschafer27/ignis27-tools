@@ -4,7 +4,7 @@
 // Handles the module style used in this repo: `import { a, b as c } from "./x.js"`, `import * as X from "./x.js"` and
 // `export function|const|async function`.
 // Anything else (export default, export { }, re-exports) fails loudly rather than producing a broken file.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -56,7 +56,14 @@ let html = html0.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, href) =>
     `url("data:font/woff;base64,${readFileSync(resolve(dirname(file), f)).toString("base64")}")`);
   return `<style>\n${css}\n</style>`;
 });
-html = html.replace(entry[0], () => `<script type="module">${js}</script>`);   // a function: "$" patterns in js must stay literal
+// ---- pictures the tool ships in own/ (Rainlight's Cosy Rooms): packed in as data URLs, looked up by path ----
+const packed = {};
+if (existsSync(join(dir, "own"))) {
+  for (const f of readdirSync(join(dir, "own"), { recursive: true }).map((x) => x.replace(/\\/g, "/")).filter((x) => x.endsWith(".jpg")).sort())
+    packed[`own/${f}`] = `data:image/jpeg;base64,${readFileSync(join(dir, "own", f)).toString("base64")}`;
+}
+const files = Object.keys(packed).length ? `<script>globalThis.RAINLIGHT_FILES = ${JSON.stringify(packed)};</script>\n` : "";
+html = html.replace(entry[0], () => `${files}<script type="module">${js}</script>`);   // a function: "$" patterns in js must stay literal
 html = html.replace(/href="\/"/g, `href="${home}"`);
 html = html.replace("</title>", " (offline)</title>");
 mkdirSync(dirname(resolve(out)), { recursive: true });
