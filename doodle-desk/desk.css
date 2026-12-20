@@ -27,7 +27,7 @@ body.dd { min-height: 100vh; background-color: #22402f;
 .cup { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 250px; padding: 0 10px; }
 .cup::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 110px; border-radius: 6px 6px 14px 14px;
   background: linear-gradient(90deg, #6a7c86, #b9c6cc 35%, #8c9ca4 70%, #5e6f78); box-shadow: inset 0 6px 0 rgba(255, 255, 255, .25), 0 8px 14px rgba(0, 0, 0, .4); pointer-events: none; }
-.tool { position: relative; z-index: 0; width: 20px; border: none; padding: 0; background: none; cursor: pointer; transition: transform .2s ease; }
+.tool { position: relative; z-index: 0; width: 24px; border: none; padding: 0 2px; background: none; cursor: pointer; transition: transform .2s ease; }
 .tool svg { display: block; width: 20px; height: 200px; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .35)); }
 .tool[aria-checked="true"] { transform: translateY(-34px); }
 .tool:hover:not([aria-checked="true"]) { transform: translateY(-10px); }
