@@ -5,6 +5,14 @@
 // Dates are LOCAL calendar dates written "YYYY-MM-DD"; all date maths runs on UTC midnights so a chore "on Tuesday"
 // stays on Tuesday through clock changes. Timers keep an absolute end time (ms), so reloading the page doesn't lose them.
 
+import * as HM from "./home.js";
+import * as MN from "./money.js";
+import * as PT from "./pets.js";
+import * as PTS from "./pets-sample.js";
+import * as GD from "./garden.js";
+import * as GDS from "./garden-sample.js";
+import * as HS from "./house.js";
+
 // ======================================================== small helpers
 export const uid = (prefix) => prefix + "-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
 const pad = (n) => String(n).padStart(2, "0");
@@ -845,39 +853,84 @@ export function recipePrint(r, f = 1) {
 }
 
 // ======================================================== the whole desk: defaults, loading, backups
-export const APP_IDS = ["today", "shopping", "recipes", "meals", "chores", "calendar", "timers", "notes", "calc", "settings"];
-export function emptyState() {
-  return { format: "real-world-terminal", version: 1, lists: [], pantry: { items: [] }, aisles: {}, recipes: [], meals: {}, charts: [], events: [],
+export const APP_IDS = ["today", "shopping", "recipes", "meals", "dinner", "chores", "home", "garden", "pets", "money", "calendar", "tasks", "notes", "writing", "links", "timers", "calc", "settings"];
+/** Backup format version. 1: the first ten apps. 2: adds home, money, pets, garden, tasks, dinner, links and writing
+ *  (a version 1 backup loads with those empty). */
+export const VERSION = 2;
+export function emptyState(todayStr = today()) {
+  return { format: "real-world-terminal", version: VERSION, sample: false, lists: [], pantry: { items: [] }, aisles: {}, recipes: [], meals: {}, charts: [], events: [],
     timers: [], focus: newFocus(), notes: [], trash: [], rung: {},
+    home: HM.emptyHome(), money: MN.emptyMoney(), pets: PT.emptyHousehold(), garden: GDS.blankGarden(todayStr),
+    tasks: [], dinner: HS.emptyDinner(), links: [], writing: HS.emptyWriting(), damaged: {},
     settings: { wallpaper: "meadow", sound: "chime", volume: 0.6, notify: false, motion: true, weekStartsMonday: true } };
 }
+const arr = (v) => (Array.isArray(v) ? v : []);
+/** Pets and Garden keep the prototypes' own checks: a damaged section is set aside (kept in `damaged`, never dropped)
+ *  and the app starts that section empty. */
+function section(raw, key, validate, migrate, schema, fresh, damaged) {
+  const v = raw[key];
+  if (v == null) return fresh;
+  let data = v;
+  try { if (migrate && v && typeof v === "object" && v.schema && v.schema < schema) data = migrate(v, v.schema); } catch { /* checked below */ }
+  const bad = validate(data);
+  if (!bad) return data;
+  damaged[key] = { problem: bad, data: v };
+  return fresh;
+}
 /** Fills in anything missing (old or hand-edited backups) so the app can trust the shape. */
-export function normalize(raw) {
-  const s = emptyState(); if (!raw || typeof raw !== "object") return s;
-  for (const k of ["lists", "recipes", "charts", "events", "timers", "notes", "trash"]) if (Array.isArray(raw[k])) s[k] = raw[k];
+export function normalize(raw, todayStr = today()) {
+  const s = emptyState(todayStr); if (!raw || typeof raw !== "object") return s;
+  for (const k of ["lists", "recipes", "charts", "events", "timers", "notes", "trash", "tasks", "links"]) if (Array.isArray(raw[k])) s[k] = raw[k];
   if (raw.pantry && Array.isArray(raw.pantry.items)) s.pantry = raw.pantry;
   for (const k of ["aisles", "meals", "rung"]) if (raw[k] && typeof raw[k] === "object") s[k] = raw[k];
   if (raw.focus && typeof raw.focus === "object") s.focus = { ...newFocus(), ...raw.focus, days: Array.isArray(raw.focus.days) ? raw.focus.days : [] };
   if (raw.settings && typeof raw.settings === "object") s.settings = { ...s.settings, ...raw.settings };
+  s.sample = raw.sample === true;
   for (const l of s.lists) { l.entries = Array.isArray(l.entries) ? l.entries : []; l.entries.forEach((e, i) => { e.sortOrder ??= i; e.category ??= ""; e.qty ??= ""; e.unit ??= ""; e.notes ??= ""; }); }
   for (const r of s.recipes) { r.ingredients ||= []; r.steps ||= []; r.tags ||= []; r.servings ||= 4; r.notes ??= ""; }
   for (const c of s.charts) { c.members ||= []; c.chores ||= []; c.done ||= []; for (const ch of c.chores) { ch.rotation ||= []; ch.days ||= []; ch.everyWeeks ||= 1; } }
   for (const e of s.events) { e.repeat ||= "none"; e.time ??= ""; e.endDate ??= ""; e.remind ??= -1; e.notes ??= ""; e.color ??= ""; }
   for (const n of s.notes) { n.text ??= ""; n.title ??= ""; }
+  // version 2 sections (absent from version 1 backups, which load with them empty)
+  if (raw.home && typeof raw.home === "object") for (const k of ["assets", "upkeep", "jobs", "kits"]) s.home[k] = arr(raw.home[k]);
+  for (const u of s.home.upkeep) { u.history = arr(u.history); u.every ||= { n: 1, unit: "month" }; }
+  for (const k of s.home.kits) k.items = arr(k.items);
+  if (raw.money && typeof raw.money === "object") {
+    if (Array.isArray(raw.money.cats) && raw.money.cats.length) s.money.cats = raw.money.cats;
+    for (const k of ["tx", "bills", "goals"]) s.money[k] = arr(raw.money[k]);
+    if (typeof raw.money.symbol === "string") s.money.symbol = raw.money.symbol.slice(0, 4);
+    s.money.tx = s.money.tx.filter((t) => t && Number.isSafeInteger(t.amount) && typeof t.date === "string");
+    for (const b of s.money.bills) { b.paid = arr(b.paid); b.covered ??= null; }
+    for (const g of s.money.goals) { g.history = arr(g.history); g.saved = Number.isSafeInteger(g.saved) ? g.saved : 0; }
+  }
+  for (const t of s.tasks) { t.history = arr(t.history); t.done = !!t.done; t.due ??= ""; t.doneOn ??= ""; t.rule ??= null; }
+  if (raw.dinner && typeof raw.dinner === "object") s.dinner = { ideas: arr(raw.dinner.ideas), picks: arr(raw.dinner.picks) };
+  if (raw.writing && typeof raw.writing === "object") s.writing = { goal: Number.isInteger(raw.writing.goal) ? raw.writing.goal : 500, projects: arr(raw.writing.projects), days: arr(raw.writing.days), subs: arr(raw.writing.subs) };
+  s.damaged = raw.damaged && typeof raw.damaged === "object" ? { ...raw.damaged } : {};
+  s.pets = section(raw, "pets", PT.validateHousehold, PT.migrate, PT.SCHEMA, s.pets, s.damaged);
+  s.garden = section(raw, "garden", GD.validateGarden, null, GD.SCHEMA, s.garden, s.damaged);
+  s.version = VERSION;
   return s;
 }
-/** Combines a backup with what's here: records on both sides keep the newer copy, every chore tick is kept, nothing
- *  only one side has is lost. Returns counts for a message. */
+/** Records with ids: the newer copy wins, nothing only one side has is lost. Returns [added, updated]. */
+function mergeById(mine, theirs, extra) {
+  let added = 0, updated = 0;
+  for (const r of theirs) {
+    if (!r || !r.id) continue;
+    const i = mine.findIndex((x) => x.id === r.id);
+    if (i < 0) { mine.push(r); added++; }
+    else { const newer = String(r.modified ?? "") > String(mine[i].modified ?? ""); if (extra) extra(mine[i], r, newer); if (newer) { mine[i] = extra ? { ...r, ...extra.keep?.(mine[i], r) } : r; updated++; } }
+  }
+  return [added, updated];
+}
+/** Combines a backup with what's here: records on both sides keep the newer copy, every chore tick, upkeep tick and
+ *  word count is kept, nothing only one side has is lost. Pets and Garden come over whole: the newer copy is kept
+ *  (an example on one side gives way to real records on the other). Returns counts for a message. */
 export function mergeStates(mine, theirs) {
   const out = normalize(JSON.parse(JSON.stringify(mine))), other = normalize(theirs);
   let added = 0, updated = 0;
-  for (const k of ["lists", "recipes", "events", "notes", "timers"]) {
-    for (const r of other[k]) {
-      const i = out[k].findIndex((x) => x.id === r.id);
-      if (i < 0) { out[k].push(r); added++; }
-      else if (String(r.modified ?? "") > String(out[k][i].modified ?? "")) { out[k][i] = r; updated++; }
-    }
-  }
+  const add = ([a, u]) => { added += a; updated += u; };
+  for (const k of ["lists", "recipes", "events", "notes", "timers", "tasks", "links"]) add(mergeById(out[k], other[k]));
   for (const c of other.charts) {
     const m = out.charts.find((x) => x.id === c.id);
     if (!m) { out.charts.push(c); added++; continue; }
@@ -894,12 +947,30 @@ export function mergeStates(mine, theirs) {
   }
   for (const [k, v] of Object.entries(other.aisles)) if (!out.aisles[k]) out.aisles[k] = v;
   for (const d of other.focus.days) { const m = out.focus.days.find((x) => x.date === d.date); if (!m) out.focus.days.push(d); else { m.sessions = Math.max(m.sessions, d.sessions); m.minutes = Math.max(m.minutes, d.minutes); } }
+  // home: upkeep ticks from both sides are kept whichever copy is newer
+  const unionHistory = (a, b) => { const h = [...new Set([...a.history, ...b.history])].sort(); a.history = h; b.history = h; };
+  for (const k of ["assets", "jobs", "kits"]) add(mergeById(out.home[k], other.home[k]));
+  add(mergeById(out.home.upkeep, other.home.upkeep, unionHistory));
+  for (const c of other.money.cats) if (!out.money.cats.some((x) => x.id === c.id)) out.money.cats.push(c);
+  for (const k of ["tx", "bills", "goals"]) add(mergeById(out.money[k], other.money[k]));
+  for (const i of other.dinner.ideas) if (!out.dinner.ideas.some((x) => x.name.toLowerCase() === i.name.toLowerCase())) { out.dinner.ideas.push(i); added++; }
+  for (const k of ["projects", "subs"]) add(mergeById(out.writing[k], other.writing[k]));
+  for (const d of other.writing.days) { const m = out.writing.days.find((x) => x.date === d.date && x.project === d.project); if (!m) out.writing.days.push(d); else m.words = Math.max(m.words, d.words); }
+  for (const k of ["pets", "garden"]) {
+    const isEmpty = (x) => (k === "pets" ? !x.pets.length : !x.journal.length && !x.seasons.some((s) => s.beds.length));
+    const a = out[k], b = other[k];
+    if (isEmpty(b)) continue;
+    if (isEmpty(a) || (a.example && !b.example) || (a.example === b.example && String(b.modified ?? "") > String(a.modified ?? ""))) { out[k] = b; updated++; }
+  }
   return { state: out, added, updated };
 }
 
 /** A made-up household to look around with. Everything is dated around `todayStr`. */
 export function demoState(todayStr) {
-  const s = emptyState(), ws = weekStart(todayStr);
+  const s = emptyState(todayStr), ws = weekStart(todayStr);
+  s.sample = true;
+  s.home = HM.sampleHome(todayStr); s.money = MN.sampleMoney(todayStr); s.pets = PTS.sampleHousehold(todayStr); s.garden = GDS.sampleGarden(todayStr);
+  Object.assign(s, HS.sampleHouse(todayStr));
   const soup = newRecipe("Tomato and lentil soup");
   Object.assign(soup, { servings: 4, prepMinutes: 10, cookMinutes: 30, tags: ["soup", "veggie"], notes: "Freezes well. Add a squeeze of lemon at the end." });
   setIngredients(soup, "2 onions, chopped\n3 cloves garlic\n1 1/2 cups red lentils\n2 tins chopped tomatoes\n1 l vegetable stock\n1 tsp cumin\nsalt to taste");

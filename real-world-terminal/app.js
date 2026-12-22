@@ -1,6 +1,16 @@
-// Real World Terminal: the desktop. Windows, taskbar, Run box (Ctrl+K), alerts, and the ten apps drawn from core.js.
-// Everything is kept in this browser (localStorage); Settings saves and loads backups. MIT licence.
+// Real World Terminal: the desktop. Windows, taskbar, folders, Run box (Ctrl+K), alerts, and the apps drawn from core.js
+// (the newer apps draw themselves from win-*.js). Everything is kept in this browser (localStorage); Settings saves and
+// loads backups. MIT licence.
 import * as C from "./core.js";
+import * as F from "./feeds.js";
+import * as X from "./house.js";
+import * as MN from "./money.js";
+import * as DY from "./days.js";
+import { install as installHome } from "./win-home.js";
+import { install as installMoney } from "./win-money.js";
+import { install as installPets } from "./win-pets.js";
+import { install as installGarden } from "./win-garden.js";
+import { install as installHouse } from "./win-house.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -9,7 +19,8 @@ const KEY = "ignis.rwt.desk", WKEY = "ignis.rwt.windows";
 
 // ======================================================== pixel icons (12x12)
 const PAL = { k: "#2b2b2b", y: "#f2c230", o: "#d98a1a", a: "#c98a4a", b: "#9a6330", g: "#5f9a52", r: "#b8432f", w: "#fffdf7", p: "#e9e2cf",
-  s: "#a9b3bd", h: "#7a4a26", e: "#e0b84a", d: "#bfe0b0", m: "#8c8471", n: "#e0795a", c: "#a9b3bd", l: "#6fa8d9" };
+  s: "#a9b3bd", h: "#7a4a26", e: "#e0b84a", d: "#bfe0b0", m: "#8c8471", n: "#e0795a", c: "#a9b3bd", l: "#6fa8d9",
+  f: "#e8c25a", F: "#c99a2e", t: "#3f8a74", u: "#4f86d9", v: "#a865d6", G: "#2f7a3a", q: "#f0d9b0" };
 const ART = {
   today: ["....o..o....", ".o........o.", "....yyyy....", "...yyyyyy...", "o.yyyyyyyy.o", "..yyyyyyyy..", "..yyyyyyyy..", "o.yyyyyyyy.o", "...yyyyyy...", "....yyyy....", ".o........o.", "....o..o...."],
   shopping: ["......g.....", "....kkgk....", "...k....k...", "..k......k..", "kkkkkkkkkkkk", "kaaaaaaaaaak", ".kababababk.", ".kaaaaaaaak.", ".kababababk.", "..kaaaaaak..", "..kkkkkkkk..", "............"],
@@ -20,6 +31,18 @@ const ART = {
   timers: ["....kkkk....", ".....kk.....", "...kkkkkk...", "..kwwwwwwk..", ".kwwwwkwwwk.", ".kwwwwkwwwk.", ".kwwwwkwwwk.", ".kwwwwwkkwk.", ".kwwwwwwwwk.", "..kwwwwwwk..", "...kkkkkk...", "............"],
   notes: [".kkkkkkkkkk.", ".kyyyyyyyyk.", ".kyyyyyyyyk.", ".kykkkkkkyk.", ".kyyyyyyyyk.", ".kykkkkkyyk.", ".kyyyyyyyyk.", ".kykkkkkkyk.", ".kyyyyyyyyk.", ".kykkkyyyyk.", ".kyyyyyyyyk.", ".kkkkkkkkkk."],
   calc: [".kkkkkkkkkk.", ".kddddddddk.", ".kddddkkddk.", ".kddddddddk.", ".kmmmmmmmmk.", ".kwmwmwmnmk.", ".kmmmmmmmmk.", ".kwmwmwmnmk.", ".kmmmmmmmmk.", ".kwmwmwmnmk.", ".kmmmmmmmmk.", ".kkkkkkkkkk."],
+  home: [".....kk.....", "....krrk....", "...krrrrk...", "..krrrrrrk..", ".krrrrrrrrk.", "kkwwwwwwwwkk", ".kwkkwwkkwk.", ".kwkuwwkukk.", ".kwkkwwkkwk.", ".kwwwwhhwwk.", ".kwwwwhhwwk.", ".kkkkkkkkkk."],
+  money: ["............", "..kkkkkkkk..", ".kGGGGGGGGk.", "kGGGGkkGGGGk", "kGGGkGGGGGGk", "kGGGGkkGGGGk", "kGGGGGGkGGGk", "kGGGGkkGGGGk", ".kGGGGGGGGk.", "..kkkkkkkk..", "............", "............"],
+  pets: ["..kk....kk..", ".kak....kak.", ".kaak..kaak.", "..kaakkaak..", "..kaaaaaak..", ".kaakaakaak.", ".kaaaaaaaak.", ".kaaakkaaak.", "..kaaaaaak..", "...kkkkkk...", "............", "............"],
+  garden: ["....g..g....", "...ggggg....", "..gg.gg.g...", "....g.g.....", "....gg......", ".....g......", "kkkkkkkkkkkk", "kbbbbbbbbbbk", "kbhbbhbbhbbk", "kbbbbbbbbbbk", ".kkkkkkkkkk.", "............"],
+  tasks: [".kkkkkkkkkk.", ".kwwwwwwwwk.", ".kwkkwwwwwk.", ".kwkkwkkkwk.", ".kwwwwwwwwk.", ".kwkkwwwwwk.", ".kwktwkkkwk.", ".kwwwwwwwwk.", ".kwkkwwwwwk.", ".kwkkwkkkwk.", ".kwwwwwwwwk.", ".kkkkkkkkkk."],
+  dinner: ["....kkkk....", "..kknnyykk..", ".kunnnyyyvk.", ".kuunnyyvvk.", "kuuuukkvvvvk", "kggggkkttttk", "kgggggtttttk", ".kggggtttk..", ".kgggrrttk..", "..kkrrrrk...", "....kkkk....", "............"],
+  links: ["............", "...kkkk.....", "..kuuuuk....", ".kuk..kuk...", ".kuk..kuk...", "..kukkkuk...", "...kukkuk...", "...kuk..kuk.", "...kuk..kuk.", "....kuuuuk..", ".....kkkk...", "............"],
+  writing: ["..........kk", ".........kyk", "........kyk.", ".......kyk..", "......kyk...", ".....kyk....", "....kyk.....", "...kqk......", "..kkk.......", "..k.........", "kkkkkkkk....", "............"],
+  "f-kitchen": ["............", "kkkkk.......", "kfffkkkkkkk.", "kffffffffffk", "kfffffffffFk", "kfffkkkkffFk", "kffkwwwwkfFk", "kffkwrrwkfFk", "kfffkkkkffFk", "kfffffffffFk", "kFFFFFFFFFFk", "kkkkkkkkkkkk"],
+  "f-house": ["............", "kkkkk.......", "kfffkkkkkkk.", "kffffffffffk", "kffffkkfffFk", "kfffkrrkffFk", "kffkrrrrkfFk", "kfffkwwkffFk", "kfffkwhkffFk", "kfffffffffFk", "kFFFFFFFFFFk", "kkkkkkkkkkkk"],
+  "f-plans": ["............", "kkkkk.......", "kfffkkkkkkk.", "kffffffffffk", "kfffkkkkkfFk", "kfffkrrrkfFk", "kfffkwkwkfFk", "kfffkwwwkfFk", "kfffkkkkkfFk", "kfffffffffFk", "kFFFFFFFFFFk", "kkkkkkkkkkkk"],
+  "f-tools": ["............", "kkkkk.......", "kfffkkkkkkk.", "kffffffffffk", "kffffkkkffFk", "kfffkwwwkfFk", "kfffkwkwkfFk", "kfffkwwkkfFk", "kffffkkkffFk", "kfffffffffFk", "kFFFFFFFFFFk", "kkkkkkkkkkkk"],
   settings: ["....kkkk....", ".kk.kcck.kk.", ".kckkcckkck.", "..kcccccck..", "kkkcckkcckkk", "kccck..kccck", "kccck..kccck", "kkkcckkcckkk", "..kcccccck..", ".kckkcckkck.", ".kk.kcck.kk.", "....kkkk...."],
 };
 function icon(id) {
@@ -33,7 +56,12 @@ const APPS = {
   today: { name: "Today", w: 660, h: 540 }, shopping: { name: "Shopping", w: 780, h: 580 }, recipes: { name: "Recipes", w: 820, h: 590 },
   meals: { name: "Meals", w: 940, h: 560 }, chores: { name: "Chores", w: 820, h: 560 }, calendar: { name: "Calendar", w: 920, h: 610 },
   timers: { name: "Timers", w: 660, h: 560 }, notes: { name: "Notes", w: 740, h: 540 }, calc: { name: "Calculator", w: 560, h: 420 }, settings: { name: "Settings", w: 640, h: 580 },
+  home: { name: "Home", w: 900, h: 600 }, money: { name: "Money", w: 960, h: 620 }, pets: { name: "Pets", w: 960, h: 620 }, garden: { name: "Garden", w: 1000, h: 640 },
+  tasks: { name: "Tasks", w: 700, h: 560 }, dinner: { name: "Dinner", w: 760, h: 560 }, links: { name: "Links", w: 680, h: 520 }, writing: { name: "Writing", w: 900, h: 600 },
 };
+/** The desktop keeps seven icons: apps on their own and folders that open to show the rest. */
+const DESK = [["today"], ["f-kitchen", "Kitchen", ["shopping", "recipes", "meals", "dinner"]], ["f-house", "Household", ["home", "chores", "garden", "pets"]], ["money"],
+  ["f-plans", "Plans", ["calendar", "tasks", "notes", "writing", "links"]], ["f-tools", "Tools", ["timers", "calc"]], ["settings"]];
 const HELP = {
   today: ["Your day at a glance: what's on, which chores are due, what's for dinner, the shopping still to get and any timers running.", "Click a heading to open that app.", "Press Ctrl+K anywhere to search or quick add: \"milk 2l\", \"dentist tue 9:30\", \"gym every mon and thu 7am\", \"remind me to call the bank friday at 2\", \"tea 4 min\", \"note: call the plumber\"."],
   shopping: ["Lists are grouped by category. Pick the shop on a list and use ↑↓ on a group to set that shop's walking order; every list for that shop then follows it.", "The item box suggests things you've bought before and remembers their category.", "Templates are lists you never tick, like \"Picnic basics\": start a new list from one.", "The Pantry knows what you have. Staples you mark as run out can go on a list in one click, and ticking a bought item restocks it."],
@@ -51,7 +79,7 @@ const HELP = {
 function loadState() { try { const raw = localStorage.getItem(KEY); return raw ? C.normalize(JSON.parse(raw)) : null; } catch { return null; } }
 let S = loadState();
 const firstVisit = !S;
-if (!S) S = C.emptyState();
+if (!S) S = C.demoState(C.today());   // a first visit opens straight onto the sample household, cleared in one click
 let saveOK = true;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true; }
@@ -61,6 +89,8 @@ const ui = {
   shopping: { list: null, view: "list", edit: null }, recipes: { id: null, edit: false, servings: null, skip: new Set(), q: "", to: "" },
   meals: { week: 0, to: "" }, chores: { chart: null, week: 0, manage: false }, calendar: { ym: C.today().slice(0, 7), sel: C.today(), view: "month", edit: null },
   notes: { id: null, edit: false, to: "" }, calc: { expr: "", tape: [] }, help: {},
+  home: { tab: "overview", edit: null }, money: { tab: "overview", ym: C.today().slice(0, 7), edit: null }, pets: { pet: null, tab: "profile", chart: "" },
+  garden: { tab: "beds", sowing: "", sel: null }, tasks: { edit: null }, dinner: { angle: 0, result: null, spinning: false }, links: { edit: null }, writing: { tab: "today" },
 };
 const T = () => C.today();
 const brain = () => C.brainFrom(S.lists, S.pantry);
@@ -156,7 +186,14 @@ function undoable(msg, fn) { const snap = JSON.stringify(S); fn(); commit(); toa
 // ======================================================== chrome: icons, menu, taskbar, tray, clock
 const iconsEl = $("[data-icons]"), menuEl = $("[data-menu]"), startBtn = $("[data-start]");
 function paintChrome() {
-  iconsEl.innerHTML = Object.keys(APPS).map((id) => `<button class="icon${wins.some((w) => w.app === id) ? " open" : ""}" data-open="${id}" title="Open ${h(APPS[id].name)}">${icon(id)}<span>${h(APPS[id].name)}</span></button>`).join("");
+  iconsEl.innerHTML = DESK.map(([id, name, kids]) => kids
+    ? `<button class="icon folder${kids.some((k) => wins.some((w) => w.app === k)) ? " open" : ""}${folderOpen === id ? " on" : ""}" data-folder="${id}" aria-haspopup="true" aria-expanded="${folderOpen === id}" title="${h(name)}: ${h(kids.map((k) => APPS[k].name).join(", "))}">${icon(id)}<span>${h(name)}</span></button>`
+    : `<button class="icon${wins.some((w) => w.app === id) ? " open" : ""}" data-open="${id}" title="Open ${h(APPS[id].name)}">${icon(id)}<span>${h(APPS[id].name)}</span></button>`).join("") +
+    (folderOpen ? folderPop() : "");
+  if (folderOpen) {   // beside its folder icon
+    const fb = iconsEl.querySelector(`[data-folder="${folderOpen}"]`), pop = iconsEl.querySelector(".folder-pop");
+    pop.style.left = fb.offsetLeft + fb.offsetWidth + 6 + "px"; pop.style.top = fb.offsetTop + "px";
+  }
   $("[data-tasks]").innerHTML = wins.map((w) => `<button class="task${w === front() && !w.min ? " front" : ""}" data-task="${w.app}" title="${h(APPS[w.app].name)}">${icon(w.app)}${h(APPS[w.app].name)}</button>`).join("");
   document.body.className = `rwt wall-${S.settings.wallpaper}${S.settings.motion ? " motion" : ""}`;
   tray();
@@ -170,7 +207,22 @@ function clockTick() {
   c.textContent = `${C.shortDate(C.today(n))}  ${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
   c.title = C.longDate(C.today(n));
 }
-iconsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) openApp(b.dataset.open); });
+let folderOpen = null;
+function folderPop() {
+  const [id, name, kids] = DESK.find((d) => d[0] === folderOpen);
+  return `<div class="folder-pop" role="group" aria-label="${h(name)} folder" data-pop="${id}"><div class="fp-h">${icon(id)}<strong>${h(name)}</strong><button class="b ic sm" data-folder-close aria-label="Close the ${h(name)} folder">×</button></div>
+    <div class="fp-grid">${kids.map((k) => `<button class="icon${wins.some((w) => w.app === k) ? " open" : ""}" data-open="${k}" title="Open ${h(APPS[k].name)}">${icon(k)}<span>${h(APPS[k].name)}</span></button>`).join("")}</div></div>`;
+}
+function folder(id) {
+  folderOpen = folderOpen === id ? null : id; paintChrome();
+  if (folderOpen) iconsEl.querySelector(".folder-pop [data-open]")?.focus(); else iconsEl.querySelector(`[data-folder="${id}"]`)?.focus();
+}
+iconsEl.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-folder]"); if (f) { folder(f.dataset.folder); return; }
+  if (e.target.closest("[data-folder-close]")) { folder(folderOpen); return; }
+  const b = e.target.closest("[data-open]"); if (b) { folderOpen = null; openApp(b.dataset.open); }
+});
+iconsEl.addEventListener("keydown", (e) => { if (e.key === "Escape" && folderOpen) { e.stopPropagation(); folder(folderOpen); } });
 $("[data-tasks]").addEventListener("click", (e) => {
   const b = e.target.closest("[data-task]"); if (!b) return;
   const w = wins.find((x) => x.app === b.dataset.task);
@@ -180,14 +232,16 @@ $("[data-tray]").addEventListener("click", (e) => { if (e.target.closest("[data-
 function menu(open) {
   menuEl.hidden = !open; startBtn.setAttribute("aria-expanded", String(open));
   if (open) {
-    menuEl.innerHTML = Object.keys(APPS).map((id) => `<button role="menuitem" data-open="${id}">${icon(id)}${h(APPS[id].name)}</button>`).join("") +
+    menuEl.innerHTML = `<div class="menu-cols">` + DESK.map(([id, name, kids]) => kids
+      ? `<div class="menu-grp" role="group" aria-label="${h(name)}"><div class="menu-h">${h(name)}</div>${kids.map((k) => `<button role="menuitem" data-open="${k}">${icon(k)}${h(APPS[k].name)}</button>`).join("")}</div>`
+      : `<div class="menu-grp"><button role="menuitem" data-open="${id}">${icon(id)}${h(APPS[id].name)}</button></div>`).join("") + `</div>` +
       `<hr><div class="menu-foot">Real World Terminal, free and open source (MIT) from <a href="/" data-home>Ignis27 Studios</a> · <a href="https://github.com/Lschafer27/ignis27-tools/tree/main/real-world-terminal">Source</a></div>`;
     menuEl.querySelector("button").focus();
   }
 }
 startBtn.addEventListener("click", () => menu(menuEl.hidden));
 menuEl.addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) { menu(false); openApp(b.dataset.open); } });
-document.addEventListener("pointerdown", (e) => { if (!menuEl.hidden && !e.target.closest("[data-menu],[data-start]")) menu(false); if (!runPop.hidden && !e.target.closest(".run")) runPop.hidden = true; });
+document.addEventListener("pointerdown", (e) => { if (!menuEl.hidden && !e.target.closest("[data-menu],[data-start]")) menu(false); if (folderOpen && !e.target.closest(".icons")) { folderOpen = null; paintChrome(); } if (!runPop.hidden && !e.target.closest(".run")) runPop.hidden = true; });
 
 // ======================================================== toast + alerts + sound
 const toastEl = $("[data-toast]"); let toastTimer;
@@ -289,7 +343,12 @@ layer.addEventListener("click", (ev) => {
 layer.addEventListener("change", (ev) => { const el = ev.target.closest("[data-c]"); if (el && CHG[el.dataset.c]) CHG[el.dataset.c](el, ev); });
 layer.addEventListener("input", (ev) => { const el = ev.target.closest("[data-i]"); if (el && INP[el.dataset.i]) INP[el.dataset.i](el, ev); });
 layer.addEventListener("keydown", (ev) => {
-  if (ev.key === "Enter" && !ev.shiftKey) { const el = ev.target.closest("[data-enter]"); if (el && ACT[el.dataset.enter]) { ev.preventDefault(); ACT[el.dataset.enter](el, ev); } }
+  if (ev.key === "Enter" && !ev.shiftKey) { const el = ev.target.closest("[data-enter]"); if (el && ACT[el.dataset.enter]) { ev.preventDefault(); ACT[el.dataset.enter](el, ev); return; } }
+  // non-button controls drawn in SVG (bed plants) and label file pickers answer Enter and Space like buttons
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.('[role="button"][data-a]:not(button), label[tabindex]')) {
+    ev.preventDefault();
+    if (ev.target.matches("label")) ev.target.querySelector("input")?.click(); else ACT[ev.target.dataset.a]?.(ev.target, ev);
+  }
 });
 const win = (el) => el.closest(".win");
 const field = (el, name) => win(el).querySelector(`[data-f="${name}"]`);
@@ -315,8 +374,12 @@ VIEWS.today = () => {
     <div class="row"><button class="b go" data-a="demo">Look around a sample household</button><button class="b" data-a="open" data-app="shopping">Start with a shopping list</button><button class="b" data-a="open" data-app="calendar">Start with the calendar</button></div>
     <p class="small muted" style="margin:8px 0 0">The sample can be cleared again in Settings. Press <b>Ctrl+K</b> anywhere to search or quick add.</p></div>`;
   const evs = (d) => C.eventsOn(S.events, d).map((e) => `<button class="ev-row" style="--c:${C.colourHex(e.color)}" data-a="go-event" data-id="${h(e.id)}" data-d="${d}"><span class="t">${e.time || "all day"}</span><span>${h(e.title)}</span></button>`).join("");
+  if (S.sample) o += `<div class="helpbox sample-note" style="margin-bottom:10px"><strong>This is a made-up sample household</strong> so every app has something in it to try.
+    <div class="row" style="margin-top:6px"><button class="b go sm" data-a="start-own">Start my own desk</button><span class="small muted">Clears the sample (you can bring it back from Settings). Nothing is uploaded.</span></div></div>`;
   const evT = evs(t), evM = evs(C.addDays(t, 1));
   o += `<div class="today-grid"><div class="card"><h3><button class="b sm" data-a="open" data-app="calendar">Calendar</button><span class="muted small">today</span></h3>${evT || '<div class="empty">Nothing on today.</div>'}${evM ? `<div class="small muted" style="margin-top:6px">Tomorrow</div>${evM}` : ""}</div>`;
+  const due = F.dueItems(S, t, C.addDays(t, 3), t);
+  o += `<div class="card"><h3><span>Due from your apps</span><span class="muted small">${due.filter((x) => x.late).length ? `${due.filter((x) => x.late).length} overdue` : "next 3 days"}</span></h3>${due.length ? `<div class="stack due-list">${due.slice(0, 9).map((x) => `<button class="due-row${x.late ? " late" : ""}" data-a="go-app" data-app="${x.app}" data-id="${h(x.id)}">${icon(x.app)}<span class="grow">${h(x.title)}</span><span class="small ${x.late ? "late-t" : "muted"}">${x.late ? "⚠ overdue" : x.date === t ? "today" : h(C.shortDate(x.date))}</span></button>`).join("")}${due.length > 9 ? `<span class="small muted">and ${due.length - 9} more in the Calendar</span>` : ""}</div>` : '<div class="empty">Nothing due from Home, Money, Pets, Garden or Tasks.</div>'}</div>`;
   let chores = "";
   for (const ch of S.charts) {
     const occ = C.choreWeek(ch, t).filter((x) => x.date === t);
@@ -337,6 +400,8 @@ VIEWS.today = () => {
   return o;
 };
 ACT.open = (b) => openApp(b.dataset.app);
+ACT["start-own"] = () => undoable("Cleared the sample. This desk is yours now.", () => { const keep = S.settings; S = C.emptyState(T()); S.settings = keep; });
+ACT["go-app"] = (b) => openApp(b.dataset.app);
 ACT.demo = () => { S = C.demoState(T()); commit(); toast("Here's a sample household. Clear it any time in Settings."); };
 ACT["go-event"] = (b) => { ui.calendar.sel = b.dataset.d; ui.calendar.ym = b.dataset.d.slice(0, 7); ui.calendar.edit = b.dataset.id; openApp("calendar"); };
 ACT["go-recipe"] = (b) => { ui.recipes.id = b.dataset.id; ui.recipes.edit = false; ui.recipes.servings = null; openApp("recipes"); };
@@ -641,20 +706,22 @@ VIEWS.calendar = () => {
   let o = `<div class="cal-wrap"><div><div class="week-nav"><button class="b ic" data-a="cal-month" data-dir="-1" aria-label="Previous month">‹</button><strong>${C.MONTH_NAMES[m - 1]} ${y}</strong><button class="b ic" data-a="cal-month" data-dir="1" aria-label="Next month">›</button>
     <button class="b sm" data-a="cal-today">Today</button><span class="tabs-mini"><button class="b sm" data-a="cal-view" data-v="month" aria-pressed="${u.view === "month"}">Month</button><button class="b sm" data-a="cal-view" data-v="agenda" aria-pressed="${u.view === "agenda"}">Agenda</button></span>
     <span class="grow"></span><label class="b sm">Import .ics<input type="file" accept=".ics,text/calendar" data-c="ics-import" hidden></label><button class="b sm" data-a="ics-export" ${S.events.length ? "" : "disabled"}>Export .ics</button></div>`;
+  const vx = F.dueByDate(S, start, C.addDays(start, 41), t), vxOn = (d) => vx.get(d) || [];
+  const vxRow = (x) => `<button class="ev-row vx${x.late ? " late" : ""}" data-a="go-app" data-app="${x.app}">${icon(x.app)}<span class="grow">${h(x.title)}</span>${x.late ? '<span class="small late-t">overdue</span>' : ""}</button>`;
   if (u.view === "month") {
     o += `<div class="month">${C.DAY_NAMES.map((d) => `<div class="dn">${d.slice(0, 3)}</div>`).join("")}`;
     for (let i = 0; i < 42; i++) {
       const d = C.addDays(start, i); if (i === 35 && d.slice(0, 7) !== u.ym) break;
-      const evs = C.eventsOn(S.events, d);
-      o += `<button class="day${d.slice(0, 7) !== u.ym ? " out" : ""}${d === t ? " today" : ""}${d === u.sel ? " sel" : ""}" data-a="cal-day" data-d="${d}" aria-label="${h(C.longDate(d))}${evs.length ? `, ${evs.length} event${evs.length > 1 ? "s" : ""}` : ""}"><span class="n">${Number(d.slice(8))}</span>
-        ${evs.slice(0, 3).map((e) => `<span class="ev" style="--c:${C.colourHex(e.color)}">${e.time ? e.time + " " : ""}${h(e.title)}</span>`).join("")}${evs.length > 3 ? `<span class="more">+${evs.length - 3} more</span>` : ""}</button>`;
+      const evs = C.eventsOn(S.events, d), more = vxOn(d);
+      o += `<button class="day${d.slice(0, 7) !== u.ym ? " out" : ""}${d === t ? " today" : ""}${d === u.sel ? " sel" : ""}" data-a="cal-day" data-d="${d}" aria-label="${h(C.longDate(d))}${evs.length ? `, ${evs.length} event${evs.length > 1 ? "s" : ""}` : ""}${more.length ? `, ${more.length} due from your apps` : ""}"><span class="n">${Number(d.slice(8))}</span>
+        ${evs.slice(0, 3).map((e) => `<span class="ev" style="--c:${C.colourHex(e.color)}">${e.time ? e.time + " " : ""}${h(e.title)}</span>`).join("")}${more.slice(0, Math.max(0, 3 - evs.length)).map((x) => `<span class="ev vx">${h(x.title)}</span>`).join("")}${evs.length + more.length > 3 ? `<span class="more">+${evs.length + more.length - 3} more</span>` : ""}</button>`;
     }
     o += "</div>";
   } else {
-    let any = false;
+    let any = false; const agenda = F.dueByDate(S, t, C.addDays(t, 59), t);
     for (let i = 0; i < 60; i++) {
-      const d = C.addDays(t, i), evs = C.eventsOn(S.events, d); if (!evs.length) continue; any = true;
-      o += `<div class="agenda-day"><h4>${h(i === 0 ? "Today" : i === 1 ? "Tomorrow" : C.longDate(d))}</h4>${evs.map((e) => `<button class="ev-row" style="--c:${C.colourHex(e.color)}" data-a="cal-edit" data-id="${h(e.id)}" data-d="${d}"><span class="t">${e.time || "all day"}</span><span>${h(e.title)}</span></button>`).join("")}</div>`;
+      const d = C.addDays(t, i), evs = C.eventsOn(S.events, d), more = agenda.get(d) || []; if (!evs.length && !more.length) continue; any = true;
+      o += `<div class="agenda-day"><h4>${h(i === 0 ? "Today" : i === 1 ? "Tomorrow" : C.longDate(d))}</h4>${evs.map((e) => `<button class="ev-row" style="--c:${C.colourHex(e.color)}" data-a="cal-edit" data-id="${h(e.id)}" data-d="${d}"><span class="t">${e.time || "all day"}</span><span>${h(e.title)}</span></button>`).join("")}${more.map(vxRow).join("")}</div>`;
     }
     if (!any) o += '<div class="empty">Nothing in the next 60 days.</div>';
   }
@@ -672,7 +739,8 @@ VIEWS.calendar = () => {
       <div class="row"><button class="b go" data-a="ev-close">Done</button><span class="grow"></span><button class="b del" data-a="ev-del">Delete</button></div></div>`;
   } else {
     const evs = C.eventsOn(S.events, u.sel);
-    o += `<div class="side-h">${h(u.sel === t ? "Today" : C.longDate(u.sel))}</div>${evs.map((x) => `<button class="ev-row" style="--c:${C.colourHex(x.color)}" data-a="cal-edit" data-id="${h(x.id)}" data-d="${u.sel}"><span class="t">${x.time || "all day"}</span><span>${h(x.title)}${x.repeat !== "none" ? ` <span class="note-line">${x.repeat}</span>` : ""}</span></button>`).join("") || '<div class="empty">Nothing on.</div>'}
+    const vsel = F.dueItems(S, u.sel, u.sel, t).filter((x) => x.date === u.sel);
+    o += `<div class="side-h">${h(u.sel === t ? "Today" : C.longDate(u.sel))}</div>${vsel.length ? `<div class="small muted" style="margin:0 0 3px">From your apps</div>${vsel.map(vxRow).join("")}<div class="small muted" style="margin:6px 0 3px">Events</div>` : ""}${evs.map((x) => `<button class="ev-row" style="--c:${C.colourHex(x.color)}" data-a="cal-edit" data-id="${h(x.id)}" data-d="${u.sel}"><span class="t">${x.time || "all day"}</span><span>${h(x.title)}${x.repeat !== "none" ? ` <span class="note-line">${x.repeat}</span>` : ""}</span></button>`).join("") || '<div class="empty">Nothing on.</div>'}
       <div style="margin-top:8px"><button class="b go" data-a="ev-new">+ New event</button></div>`;
   }
   return o + "</div></div>";
@@ -816,7 +884,7 @@ ACT["calc-clear"] = () => { ui.calc.tape = []; paint("calc"); };
 
 // ======================================================== SETTINGS
 VIEWS.settings = () => {
-  const s = S.settings, n = S.lists.length + S.recipes.length + S.events.length + S.notes.length + S.charts.length;
+  const s = S.settings, n = S.lists.length + S.recipes.length + S.events.length + S.notes.length + S.charts.length + S.tasks.length + S.home.assets.length + S.money.tx.length + S.pets.pets.length;
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   return `<div class="set-sec"><h3>Wallpaper</h3><div class="walls">${[["meadow", "Meadow"], ["dusk", "Dusk"], ["paper", "Paper"], ["night", "Night"]].map(([id, l]) => `<button class="wall-swatch sw-${id}" data-a="wall" data-v="${id}" aria-pressed="${s.wallpaper === id}"><span>${l}</span></button>`).join("")}</div></div>
     <div class="set-sec"><h3>Alarm sound</h3><div class="row"><select style="width:auto" data-c="set" data-k="sound">${[["chime", "Chime"], ["bell", "Bell"], ["soft", "Soft"], ["kitchen", "Kitchen timer"], ["none", "Silent"]].map(([v, l]) => opt(v, l, s.sound)).join("")}</select>
@@ -824,10 +892,10 @@ VIEWS.settings = () => {
       <label class="check"><input type="checkbox" ${s.notify && perm === "granted" ? "checked" : ""} data-c="notify" ${perm === "unsupported" || perm === "denied" ? "disabled" : ""}> Also show a browser notification when this tab is in the background${perm === "denied" ? " (blocked in this browser's settings)" : ""}</label>
       <p class="small muted" style="margin:0">Timers and reminders only ring while this page is open somewhere.</p></div>
     <div class="set-sec"><h3>Motion</h3><label class="check"><input type="checkbox" ${s.motion ? "checked" : ""} data-c="set" data-k="motion"> Windows open with a short, gentle zoom</label></div>
-    <div class="set-sec"><h3>Your data</h3><p class="small" style="margin:0 0 6px">${n} lists, recipes, events, notes and charts are kept in this browser on this computer. Nothing is uploaded. Clearing the browser's site data erases them, so save a backup now and then.</p>
+    <div class="set-sec"><h3>Your data</h3><p class="small" style="margin:0 0 6px">${n} lists, recipes, events, notes, charts, tasks, things, money entries and pets (and the garden) are kept in this browser on this computer. Nothing is uploaded. Clearing the browser's site data erases them, so save a backup now and then.</p>
       <div class="row"><button class="b go" data-a="backup-save">Save a backup</button><label class="b">Load a backup (merge)<input type="file" accept=".json,application/json" data-c="backup-load" data-k="merge" hidden></label><label class="b">Replace with a backup<input type="file" accept=".json,application/json" data-c="backup-load" data-k="replace" hidden></label></div>
       <div class="row" style="margin-top:8px"><button class="b" data-a="demo">Load the sample household</button><button class="b del" data-a="wipe">Clear everything</button></div></div>
-    <div class="set-sec"><h3>About</h3><p class="small muted" style="margin:0">Real World Terminal v0.1 is free and open source (MIT), from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the life tools inside the studio's game launcher. <a href="https://github.com/Lschafer27/ignis27-tools/tree/main/real-world-terminal">Source</a></p></div>`;
+    <div class="set-sec"><h3>About</h3><p class="small muted" style="margin:0">Real World Terminal v0.2 (backup format ${C.VERSION}) is free and open source (MIT), from <a href="/" data-home>Ignis27 Studios</a>. It grew out of the life tools inside the studio's game launcher. <a href="https://github.com/Lschafer27/ignis27-tools/tree/main/real-world-terminal">Source</a></p></div>`;
 };
 ACT.wall = (b) => { S.settings.wallpaper = b.dataset.v; commit(); };
 CHG.set = (el) => { const k = el.dataset.k; S.settings[k] = el.type === "checkbox" ? el.checked : k === "volume" ? Number(el.value) : el.value; commit(); if (k === "sound" || k === "volume") ring(); };
@@ -841,10 +909,11 @@ CHG["backup-load"] = async (el) => {
   const f = el.files[0]; el.value = ""; if (!f) return;
   let raw; try { raw = JSON.parse(await f.text()); } catch { toast("That file isn't a backup (it isn't JSON)."); return; }
   if (!raw || raw.format !== "real-world-terminal") { toast("That file isn't a Real World Terminal backup."); return; }
+  if (Number(raw.version) > C.VERSION) { toast(`That backup is from a newer Real World Terminal (format ${raw.version}); this one reads up to ${C.VERSION}.`); return; }
   if (el.dataset.k === "replace") undoable("Replaced everything with the backup.", () => { S = C.normalize(raw); });
   else { const snap = JSON.stringify(S); const r = C.mergeStates(S, raw); S = r.state; commit(); toast(`Merged: ${r.added} added, ${r.updated} updated.`, () => { S = C.normalize(JSON.parse(snap)); commit(); }); }
 };
-ACT.wipe = () => undoable("Cleared everything.", () => { const keep = S.settings; S = C.emptyState(); S.settings = keep; });
+ACT.wipe = () => undoable("Cleared everything.", () => { const keep = S.settings; S = C.emptyState(T()); S.settings = keep; });
 
 // ======================================================== Run box (Ctrl+K)
 const runIn = $("[data-run]"), runPop = $("[data-run-pop]");
@@ -852,11 +921,15 @@ let runItems = [], runHot = 0;
 function runBuild() {
   const v = runIn.value.trim(); runItems = [];
   if (!v) { runPop.hidden = true; return; }
-  const q = C.quickParse(v);
+  const qm = X.quickMore(v, T(), (rest) => { const e = C.quickParse(rest); return e.kind === "event" ? { date: e.date, title: e.title } : null; });
+  if (qm) runItems.push({ icon: { task: "tasks", expense: "money", income: "money", words: "writing" }[qm.kind], title: describeMore(qm), sub: "Enter", run: () => doMore(qm) });
+  const q = qm ? { kind: "none" } : C.quickParse(v);
   if (q.kind !== "none") runItems.push({ icon: { grocery: "shopping", event: "calendar", timer: "timers", note: "notes" }[q.kind], title: C.describeQuick(q), sub: "Enter", run: () => doQuick(q) });
   for (const [id, a] of Object.entries(APPS)) if (a.name.toLowerCase().startsWith(v.toLowerCase())) runItems.push({ icon: id, title: `Open ${a.name}`, sub: "app", run: () => openApp(id) });
-  for (const hit of C.search(S, v, 8)) runItems.push({ icon: hit.app, title: hit.title, sub: hit.detail, run: () => goHit(hit) });
-  if (q.kind === "none") {
+  const hits = [...C.search(S, v, 30), ...F.searchMore(S, v)].sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, 10);
+  for (const hit of hits) runItems.push({ icon: hit.app, title: hit.title, sub: hit.detail, run: () => goHit(hit) });
+  if (q.kind === "none" && !qm) {
+    runItems.push({ icon: "tasks", title: `Add a task "${v}"`, sub: "quick add", run: () => doMore({ kind: "task", title: v, due: "" }) });
     const g = C.quickGrocery(v);
     runItems.push({ icon: "shopping", title: C.describeQuick(g), sub: "quick add", run: () => doQuick(g) });
     runItems.push({ icon: "notes", title: `Save a quick note "${v}"`, sub: "quick add", run: () => doQuick({ kind: "note", title: v }) });
@@ -897,7 +970,21 @@ function doQuick(q) {
   else if (q.kind === "timer") { C.startTimer(C.addTimer(S.timers, q.title || "Timer", q.seconds)); commit(); toast(`${C.clock(q.seconds)} timer started.`); }
   else if (q.kind === "note") undoable("Saved a quick note.", () => { const n = C.newRecord("note", q.title, { text: "", pinned: false }); S.notes.push(n); ui.notes.id = n.id; });
 }
+function describeMore(q) {
+  if (q.kind === "task") return `Add the task "${q.title}"${q.due ? ` for ${C.shortDate(q.due)}` : ""}`;
+  if (q.kind === "words") return `Log ${q.words} words written today`;
+  const c = MN.parseCents(q.amount);
+  return c ? `Log ${q.kind === "income" ? "income" : "spending"} of ${MN.fmtCents(c, S.money.symbol)}${q.note ? ` for "${q.note}"` : ""} today` : `"${q.amount}" isn't an amount`;
+}
+function doMore(q) {
+  try {
+    if (q.kind === "task") undoable(`Added the task "${q.title}".`, () => { X.addTask(S.tasks, { title: q.title, due: q.due }); });
+    else if (q.kind === "words") undoable(`Logged ${q.words} words.`, () => { X.logWords(S.writing, q.date, q.words); });
+    else undoable(`Logged ${q.kind === "income" ? "income" : "spending"} in Money.`, () => { MN.addTx(S.money, { date: q.date, kind: q.kind, amount: q.amount, note: q.note }); });
+  } catch (e) { toast(e.message); }
+}
 function goHit(hit) {
+  if (["home", "money", "pets", "garden", "tasks", "links", "writing", "dinner"].includes(hit.app)) { MORE_GO[hit.app]?.(hit); openApp(hit.app); return; }
   if (hit.app === "shopping") { ui.shopping.list = hit.id; ui.shopping.view = "list"; }
   else if (hit.app === "recipes") Object.assign(ui.recipes, { id: hit.id, edit: false, servings: null, q: "" });
   else if (hit.app === "notes") Object.assign(ui.notes, { id: hit.id, edit: false });
@@ -909,6 +996,29 @@ document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); runIn.focus(); runIn.select(); }
   else if (e.key === "Escape" && !menuEl.hidden) { menu(false); startBtn.focus(); }
 });
+
+// ======================================================== chart readouts (hover or keyboard focus)
+function readout(el) {
+  const fig = el.closest(".viz, .hbars-wrap"), out = fig?.querySelector(".viz-read"); if (!out) return;
+  out.textContent = el.dataset.tip;
+  fig.querySelectorAll(".hot").forEach((x) => x.classList.remove("hot")); el.classList.add("hot");
+}
+function readoutOff(fig) { const out = fig.querySelector(".viz-read"); if (out) out.textContent = out.dataset.hint || ""; fig.querySelectorAll(".hot").forEach((x) => x.classList.remove("hot")); }
+layer.addEventListener("pointerover", (e) => { const t = e.target.closest("[data-tip]"); if (t && t.closest(".viz, .hbars-wrap")) readout(t); });
+layer.addEventListener("pointerleave", (e) => { if (e.target.matches?.(".viz, .hbars-wrap") && !e.target.contains(document.activeElement)) readoutOff(e.target); }, true);
+layer.addEventListener("focusin", (e) => { const t = e.target.closest("[data-tip]"); if (t && t.closest(".viz, .hbars-wrap")) readout(t); });
+
+// ======================================================== the newer apps (win-*.js)
+const MORE_GO = {};
+const ctx = { VIEWS, ACT, CHG, INP, HELP, APPS, MORE_GO, h, opt, icon, T, get S() { return S; }, ui, commit, save, toast, undoable, field, win, download, printPage, slug, paint, paintAll, openApp, $$, els,
+  /** Runs a change that may refuse (the logic throws plain-language errors): the message becomes a toast, nothing is saved. */
+  attempt(msg, fn) {
+    const snap = JSON.stringify(S);
+    try { const r = fn(); commit(); if (msg) toast(typeof msg === "function" ? msg(r) : msg, () => { S = C.normalize(JSON.parse(snap)); commit(); toast("Undone."); }); return r ?? true; }
+    catch (e) { S = C.normalize(JSON.parse(snap)); toast(e.message); paintAll(); return false; }
+  },
+  targetList, listOptions, brain };
+for (const install of [installHome, installMoney, installPets, installGarden, installHouse]) install(ctx);
 
 // ======================================================== start
 if (new URLSearchParams(location.search).has("sample")) { S = C.demoState(T()); save(); }

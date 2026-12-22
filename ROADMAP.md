@@ -13,7 +13,7 @@ entirely in the browser: no install, no upload, and files never leave your compu
 | 6 | **Star Map Kit** | Static-site generator (Python, stdlib) | the studio site star map | Built: v0.1 |
 | 7 | **Moonclay** | Freeware web app | Not in this repo: Moonclay is free to use but closed source | Live as its own app (beta) |
 | 8 | **Ignis Unity Kit** | Unity package (UPM) + web editor | In-game wiki, GameAudio, DevCapture flags, dialogue/quest codes | Built: v0.1 |
-| 9 | **Real World Terminal** | Web app (works offline) | PixelHub's offline life tools | Built: v0.1 |
+| 9 | **Real World Terminal** | Web app (works offline) | PixelHub's offline life tools | Built: v0.2 |
 | 10 | **PixelHub public edition** | Windows download | PixelHub | Blocked: needs a build without 18+ titles or non-commercial packs |
 | 11 | **Rainlight** | Web app (works offline) | the Odditorium café room, the ambience mixer and the hub lofi radio; sounds, music and views all generated so they can be shared | Built: v0.1 + offline build |
 | 12 | **Doodle Desk** | Web app (works offline) | the Chapterhouse Sketch Studio | Built: v0.1 + offline build |
@@ -67,8 +67,10 @@ overlay.
 The hub's life tools, ported out of Unity into one web app with a desktop of its own: Today, Shopping (with a pantry, aisle
 order per shop and suggestions from past lists), Recipes, Meals, Chores, Calendar, Timers and Focus, Notes, Calculator and
 Settings, plus a Ctrl+K box for search and quick add. The rules were rewritten in JavaScript from the C# and are tested in
-Node. Data stays in the browser, with backups that merge. Later: sharing a list between two devices without an account,
-and a printable week planner.
+Node. Data stays in the browser, with backups that merge. v0.2 folds in five household prototypes as apps: Home (things
+owned, upkeep, DIY, kits), Money (entries, budgets, bills, goals, CSV), Pets, Garden, and Tasks, Dinner, Links and Writing,
+with their due dates on Today and in the Calendar and the desktop grouped into folders. Later: sharing a list between two
+devices without an account, and a printable week planner.
 
 ## 11. Rainlight (built)
 
