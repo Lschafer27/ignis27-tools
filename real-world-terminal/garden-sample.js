@@ -5,7 +5,10 @@ import { parseISO } from "./days.js";
 
 // name, family, motif, spacing in inches, method, days indoors, days to maturity, counted from, days of picking, tender, notes
 // Spacing and days to maturity: Colorado State University Extension's planting guide; kale: University of Missouri Extension G6201.
-// Days indoors, days of picking and seed counts are ordinary round placeholders, not sourced. See README.md.
+// Days indoors: tomato 42 (6 wk) and pepper 56 (8 wk) sit in CSU's "Age of Transplant" ranges (5-7 and 6-8 weeks).
+// Days of picking and seed counts are ordinary round placeholders, not sourced. See README.md.
+// Checked 2026-12-24 against https://extension.colostate.edu/resource/vegetable-planting-guide/ (reviewed Sept 2024) and
+// https://extension.missouri.edu/publications/g6201 (kale: 8 in between plants, 50-65 days); see tests/reference/extension_planting_2026-12-24.json.
 const ROWS = [
   ["Tomato", "Nightshade (Solanaceae)", "tomato", 24, "indoors", 42, 65, "transplant", 50, true, "Spacing is for plants on a stake or trellis."],
   ["Pepper", "Nightshade (Solanaceae)", "pepper", 18, "indoors", 56, 70, "transplant", 45, true, ""],

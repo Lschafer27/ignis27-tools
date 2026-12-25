@@ -1,0 +1,30 @@
+{
+ "retrieved": "2026-12-24",
+ "sources": {
+  "csu": {
+   "title": "Colorado State University Extension, Vegetable Planting Guide (CMG GardenNotes #720), reviewed September 2024",
+   "url": "https://extension.colostate.edu/resource/vegetable-planting-guide/",
+   "licence": "(c) 2026 Colorado State University; facts quoted with citation, table not redistributed whole",
+   "note": "Plant spacing is equal-distance (block/close-row) spacing in inches. Days to harvest for tomato and pepper are from transplants (footnote 4)."
+  },
+  "mu": {
+   "title": "University of Missouri Extension G6201, Vegetable Planting Calendar (D. H. Trinklein), Table: distance between plants in row and days from planting to harvest",
+   "url": "https://extension.missouri.edu/publications/g6201/2",
+   "licence": "(c) 2026 The Curators of the University of Missouri; facts quoted with citation"
+  }
+ },
+ "crops": [
+  { "app": "Tomato", "src": "csu", "row": "Tomato", "spacingIn": [24, 24], "spacingNote": "24\" trellised", "days": [65, 65], "daysFrom": "transplant", "transplantAgeWeeks": [5, 7] },
+  { "app": "Pepper", "src": "csu", "row": "Pepper", "spacingIn": [15, 18], "days": [70, 70], "daysFrom": "transplant", "transplantAgeWeeks": [6, 8] },
+  { "app": "Lettuce", "src": "csu", "row": "Lettuce (leaf types)", "spacingIn": [7, 9], "days": [60, 60] },
+  { "app": "Carrot", "src": "csu", "row": "Carrots", "spacingIn": [2, 3], "days": [70, 70] },
+  { "app": "Radish", "src": "csu", "row": "Radishes", "spacingIn": [2, 3], "days": [30, 30] },
+  { "app": "Bush bean", "src": "csu", "row": "Beans, snap", "spacingIn": [6, 6], "spacingNote": "6\" or 4\"x12\"", "days": [60, 60] },
+  { "app": "Pea", "src": "csu", "row": "Peas", "spacingIn": [4, 6], "spacingNote": "4-6\" or 3x8\"", "days": [65, 65] },
+  { "app": "Cucumber", "src": "csu", "row": "Cucumbers", "spacingIn": [6, 6], "spacingNote": "6\" trellised, 24-36\" untrellised", "days": [55, 55] },
+  { "app": "Zucchini", "src": "csu", "row": "Squash, Summer", "spacingIn": [36, 48], "days": [50, 50] },
+  { "app": "Onion", "src": "csu", "row": "Onion, dry (sets)", "spacingIn": [4, 6], "days": [110, 110] },
+  { "app": "Beet", "src": "csu", "row": "Beets", "spacingIn": [4, 6], "days": [60, 60] },
+  { "app": "Kale", "src": "mu", "row": "Kale", "spacingIn": [8, 8], "spacingNote": "distance between plants in row; rows 24\" (hand) / 42\" (implement)", "days": [50, 65] }
+ ]
+}

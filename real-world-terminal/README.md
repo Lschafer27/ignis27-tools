@@ -51,8 +51,15 @@ it is set aside, not deleted, and that app offers it as a download.
   species-care advice; ask your vet.
 - Garden dates are sums from your own frost dates and each packet's days; nothing here predicts weather. The starter
   packets are typical US values (check your seed packet): spacing and days to maturity come from Colorado State University
-  Extension's *Vegetable Planting Guide*, and kale from University of Missouri Extension guide G6201. Days indoors, days of
-  picking and seed counts in the starters are round placeholders, not sourced.
+  Extension's *Vegetable Planting Guide* (https://extension.colostate.edu/resource/vegetable-planting-guide/, reviewed
+  September 2024), and kale from University of Missouri Extension guide G6201 (https://extension.missouri.edu/publications/g6201);
+  all re-checked 2026-12-24 (`tests/reference/extension_planting_2026-12-24.json`). Tomato and pepper days indoors (6 and
+  8 weeks) sit in CSU's age-of-transplant ranges; days of picking and seed counts are round placeholders, not sourced.
+- Season & frost can fill in a NOAA station's median last-spring and first-autumn 32 °F freeze dates: NOAA NCEI U.S. Climate
+  Normals 1991-2020, annual/seasonal product, one main station per state plus DC (`garden-frost.js`, public domain; raw NCEI
+  reply in `tests/reference/ncei_freeze_normals_2026-12-24.json`). Median means half of years have a later spring freeze.
+  Phoenix, Orlando and Honolulu are left out (no ordinary freeze season). The app has no pest or pesticide guidance; if
+  any is added, cite NPIC fact sheets (https://npic.orst.edu/npicfact.htm) and do not turn them into advice.
 - Links are only stored; the page never visits them.
 
 ## Files

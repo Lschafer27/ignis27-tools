@@ -7,6 +7,7 @@ import * as D from "./days.js";
 import { esc } from "./core.js";
 import { vizBox } from "./charts.js";
 import { blankGarden } from "./garden-sample.js";
+import { FROST_STATIONS, FROST_SOURCE, stationFrost, stationLabel } from "./garden-frost.js";
 
 const TABS = [["beds", "Beds"], ["sowings", "Sowings"], ["timeline", "Timeline"], ["packets", "Seed packets"], ["journal", "Journal"], ["season", "Season & frost"]];
 const MOTIF = { tomato: "#d9573f", pepper: "#e08a2e", lettuce: "#79b84f", carrot: "#e8892f", radish: "#c8485f", bean: "#4f9a4a", pea: "#6fb86a", cucumber: "#3f8a4f", squash: "#d8b23a", kale: "#3d7a5a", onion: "#b58ac7", beet: "#9a3b5a", herb: "#6a9a3a", flower: "#d07ab0" };
@@ -19,7 +20,8 @@ export function install(X) {
   HELP.garden = ["Beds are drawn to size. Pick a sowing, then click the soil to place a plant (or type a position under the bed). Each plant is a circle as wide as its spacing.",
     "Two plants are crowded when they're closer than half of one's spacing plus half of the other's and are in the ground on the same days. Plants nearer the edge than half their spacing are flagged too. Same-family plants where that family grew last season are marked.",
     "The timeline works from your own frost dates: first harvest = sowing (or planting out) + days to maturity, and \"fits\" means it starts strictly before your first frost. Nothing here predicts weather.",
-    "Starter packets are typical US values (check your own seed packet): spacing and days to maturity from Colorado State University Extension's Vegetable Planting Guide; kale from University of Missouri Extension G6201. Days indoors, days of picking and seed counts are round placeholders, not sourced.",
+    "Starter packets are typical US values (check your own seed packet): spacing and days to maturity from Colorado State University Extension's Vegetable Planting Guide; kale from University of Missouri Extension G6201. Days indoors for tomato (6 weeks) and pepper (8 weeks) sit in CSU's age-of-transplant ranges (5-7 and 6-8 weeks); days of picking and seed counts are round placeholders, not sourced.",
+    "Season & frost can fill in the median last-spring and first-autumn 32 °F freeze dates of a NOAA station (NCEI 1991-2020 U.S. Climate Normals). Half of years have a later spring freeze than the median.",
     "The journal keeps dated notes and harvests; totals are by year, crop and unit, never converted between units."];
   const us = () => U.unitSet(g().units), small = (cm) => U.fmtSmall(cm, g().units), big = (cm) => U.fmtBig(cm, g().units);
   const sowName = (pl) => { const pk = G.packetOf(g(), pl.packet); return `${G.packetName(pk)}, ${pk.method === "sets" ? "planted" : "sown"} ${D.fmt(pl.sow)}`; };
@@ -112,8 +114,10 @@ export function install(X) {
       const tot = G.harvestTotals(gd);
       if (tot.length) o += `<div class="card" style="margin-top:10px"><h3>Harvest totals<span class="muted small">units are never added together</span></h3><table class="grid-t"><tr><th>Year</th><th>Crop</th><th class="num">Total</th><th class="num">Pickings</th></tr>${tot.map((r) => `<tr><td>${r.year}</td><td>${h(r.crop)}</td><td class="num">${r.unit ? `${r.amount} ${h(r.unit)}` : "not weighed"}</td><td class="num">${r.entries}</td></tr>`).join("")}</table></div>`;
     } else {
-      o += `<div class="card"><h3>Frost dates for ${s.year}</h3><p class="small" style="margin:0 0 6px">Your own dates (from a local almanac or your own records). Everything on the timeline is worked from them.</p><div class="row">
-        <label class="lbl"><span>Last frost (spring)</span><input type="date" data-f="fr-last" value="${s.lastFrost || ""}"></label><label class="lbl"><span>First frost (autumn)</span><input type="date" data-f="fr-first" value="${s.firstFrost || ""}"></label><button class="b go" data-a="gd-frost" style="margin-top:14px">Save frost dates</button></div></div>
+      o += `<div class="card"><h3>Frost dates for ${s.year}</h3><p class="small" style="margin:0 0 6px">Your own dates (from your own records, a local almanac, or a NOAA station below). Everything on the timeline is worked from them.</p><div class="row">
+        <label class="lbl"><span>Last frost (spring)</span><input type="date" data-f="fr-last" value="${s.lastFrost || ""}"></label><label class="lbl"><span>First frost (autumn)</span><input type="date" data-f="fr-first" value="${s.firstFrost || ""}"></label><button class="b go" data-a="gd-frost" style="margin-top:14px">Save frost dates</button></div>
+        <div class="row" style="margin-top:8px"><select data-f="fr-station" class="grow" aria-label="NOAA station">${FROST_STATIONS.map((x) => opt(x.id, stationLabel(x), "")).join("")}</select><button class="b" data-a="gd-frost-station">Use this station's dates</button></div>
+        <p class="small muted" style="margin:6px 0 0">Station dates: ${h(FROST_SOURCE.title)} (${h(FROST_SOURCE.url)}). They are the median dates of the last spring and first autumn 32 °F freeze: in about half of years the spring freeze comes later, or the autumn one earlier. Frost can form a few degrees above 32 °F, and your garden may differ from the airport. Phoenix, Orlando and Honolulu are not listed: they freeze in fewer than half of years.</p></div>
         <div class="card" style="margin-top:10px"><h3>Seasons</h3><p class="small" style="margin:0 0 6px">A new season copies this season's beds, empty, and moves the frost dates on. Planned seeds come off the packets' counts.</p>
         <div class="row"><input type="number" min="1900" max="2198" value="${Math.max(...gd.seasons.map((x) => x.year)) + 1}" data-f="ns-year" style="width:90px" aria-label="Year"><button class="b go" data-a="gd-newseason">Start that season</button><span class="grow"></span><button class="b del" data-a="gd-delseason" ${gd.seasons.length < 2 ? "disabled" : ""}>Delete the ${s.year} season</button></div></div>
         <div class="card" style="margin-top:10px"><h3>Units</h3><div class="row"><label class="check"><input type="radio" name="gd-units" data-c="gd-units" value="ft" ${gd.units === "ft" ? "checked" : ""}> Feet and inches</label><label class="check"><input type="radio" name="gd-units" data-c="gd-units" value="m" ${gd.units === "m" ? "checked" : ""}> Metres and centimetres</label></div></div>
@@ -186,6 +190,7 @@ export function install(X) {
   CHG["gd-jf"] = (el) => { ui.garden.jf = { ...(ui.garden.jf || {}), [el.dataset.k]: el.dataset.k === "year" && el.value ? Number(el.value) : el.value }; X.paint("garden"); };
   ACT["gd-jr-csv"] = () => X.download("garden-journal.csv", G.journalCSV(g(), G.filterJournal(g(), ui.garden.jf || {})), "text/csv");
   ACT["gd-frost"] = (b) => doG("Saved the frost dates.", (gd) => G.setFrost(gd, { lastFrost: field(b, "fr-last").value, firstFrost: field(b, "fr-first").value }));
+  ACT["gd-frost-station"] = (b) => doG("Used the station's median freeze dates.", (gd) => { const d = stationFrost(field(b, "fr-station").value, G.currentSeason(gd).year); if (!d) throw new Error("Pick a station first."); return G.setFrost(gd, d); });
   ACT["gd-newseason"] = (b) => doG((s) => `Started ${s.year}. The beds came over, empty.`, (gd) => G.newSeason(gd, field(b, "ns-year").value));
   ACT["gd-delseason"] = () => { const s = S(); X.undoable(`Deleted the ${s.year} season.`, () => { G.removeSeason(g(), s.id); g().modified = new Date().toISOString(); }); };
   CHG["gd-units"] = (el) => { g().units = el.value === "m" ? "m" : "ft"; g().modified = new Date().toISOString(); X.commit(); };
