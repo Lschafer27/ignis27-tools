@@ -52,6 +52,15 @@ test("recurring bills: pay logs the spending, moves to the next date, and undo t
   assert.throws(() => M.undoPay(m, b.id), /Nothing to undo/);
   assert.deepEqual(M.billsInMonth(m, "2026-02"), { total: 90000, count: 1 });
 });
+test("a weekly bill on several weekdays counts every one of them in the month's bill total", () => {
+  // Mon, Wed and Fri in January 2027 (the 1st is a Friday): 4 + 4 + 5 = 13 due dates, not one a week.
+  const m = M.emptyMoney();
+  M.addBill(m, { title: "Dog walker", amount: "10", start: "2026-12-01", rule: { unit: "week", n: 1, days: [0, 2, 4] } });
+  assert.deepEqual(M.billsInMonth(m, "2027-01"), { total: 13000, count: 13 });
+  M.addBill(m, { title: "Cleaner", amount: "20", start: "2026-12-01", rule: { unit: "week", n: 2, days: [1, 3] } });   // Tue + Thu, every other week
+  const cleaner = M.billsInMonth(m, "2027-01").count - 13;
+  assert.ok(cleaner >= 4 && cleaner <= 6, `every other week on two days is 4 to 6 dates in a month, got ${cleaner}`);
+});
 test("savings goals: progress, never below zero, and what a month needs (rounded up)", () => {
   const m = M.emptyMoney(), g = M.addGoal(m, { name: "Trip", target: "1000", by: "2027-06-21" });
   M.addToGoal(m, g.id, 100_01, "2026-12-21");
